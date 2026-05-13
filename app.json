@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "chardham-yatra",
+    "slug": "chardam-yatra",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/652b9268-9291-4e98-b63f-98b490b1b125.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera for scanning passes"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your approximate location once during registration to improve regional crowd estimates. Exact GPS is not stored—only a coarse area code on the server."
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-sqlite",
+      "expo-asset"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.chardhamyatra.app"
+    },
+    "android": {
+      "package": "com.chardhamyatra.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "apiBaseUrl": "http://192.168.29.54:5000/api",
+      "eas": {
+        "projectId": "9416fb78-4d29-4c03-ab0c-15124e4c09e5"
+      }
+    }
+  }
+}

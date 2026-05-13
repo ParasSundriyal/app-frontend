@@ -1,0 +1,110 @@
+{
+  "kedarnath_route": {
+    "en": "Kedarnath is reached via Rishikesh → Rudraprayag → Guptkashi → Gaurikund (road end). From Gaurikund, pilgrims trek ~16–18 km (or use palki/porter/pony). Helicopter services operate from Phata, Guptkashi, and Sersi to near the shrine in season. Register on the official Char Dham portal and check weather before travel.",
+    "hi": "केदारनाथ पहुँचने का रास्ता: ऋषिकेश → रुद्रप्रयाग → गुप्तकाशी → गौरीकुंड (सड़क का अंत)। गौरीकुंड से लगभग 16–18 किमी की पैदल यात्रा (या पालकी/घोड़ा)। सीजन में फाटा, गुप्तकाशी, सिरसी आदि से हेलीकॉप्टर सेवाएँ मिलती हैं। आधिकारिक चारधाम पोर्टल पर रजिस्ट्रेशन करें और मौसम जरूर देखें।"
+  },
+  "badrinath_route": {
+    "en": "Badrinath is usually approached from Rishikesh/Haridwar via Joshimath (NH7 route through mountains). The last stretch is Govindghat–Joshimath–Badrinath. Roads are high-altitude; start early, carry warm layers, and check for landslide updates. Biometric registration may be required as per current rules.",
+    "hi": "बद्रीनाथ जाने के लिए सामान्यतः ऋषिकेश/हरिद्वार से जोशीमठ (पहाड़ी एनएच मार्ग) होकर जाया जाता है। अंतिम खंड गोविंदघाट–जोशीमठ–बद्रीनाथ है। रास्ता ऊँचाई वाला है; सुबह जल्दी निकलें, गर्म कपड़े रखें और भूस्खलन की जानकारी लें। वर्तमान नियमों के अनुसार बायोमेट्रिक रजिस्ट्रेशन आवश्यक हो सकता है।"
+  },
+  "gangotri_route": {
+    "en": "Gangotri is in Uttarkashi district. Common route: Rishikesh → Uttarkashi → Harsil area → Gangotri temple. The road is scenic but winding; acclimatize at intermediate stops if you feel breathless. Gangotri is the origin point of the holy Ganga before Gaumukh trek for advanced pilgrims.",
+    "hi": "गंगोत्री उत्तरकाशी जिले में है। सामान्य मार्ग: ऋषिकेश → उत्तरकाशी → हर्षिल क्षेत्र → गंगोत्री मंदिर। रास्ता सुंदर लेकिन घुमावदार है; सांस फूलने पर बीच में रुककर अनुकूलन करें। गौमुख ट्रेक उन्नत तीर्थयात्रियों के लिए गंगा के स्रोत तक जाता है।"
+  },
+  "yamunotri_route": {
+    "en": "Yamunotri is reached via Rishikesh → Barkot → Janki Chatti (motorable). From Janki Chatti, trek about 5–6 km to Yamunotri temple (palki/porters available). Carry water, energy snacks, and rain protection; the trail can be steep in places.",
+    "hi": "यमुनोत्री: ऋषिकेश → बरकोट → जानकी चट्टी (मोटर मार्ग)। जानकी चट्टी से मंदिर तक लगभग 5–6 किमी पैदल (पालकी/कुली उपलब्ध)। पानी, हल्का खाना और बारिश से बचाव साथ रखें; कुछ जगह रास्ता ढाल वाला हो सकता है।"
+  },
+  "best_time": {
+    "en": "Char Dham yatra season is typically late April/early May through October/November, depending on weather and temple opening dates (Akshaya Tritiya opening for Kedarnath/Badrinath pattern). May–June and September–October often have clearer skies; monsoon (July–August) brings landslide risk—travel with caution.",
+    "hi": "चारधाम यात्रा का मौसम आमतौर पर अप्रैल के अंत/मई की शुरुआत से अक्टूबर/नवंबर तक होता है—मंदिर खुलने की तारीखों और मौसम पर निर्भर। मई–जून और सितंबर–अक्टूबर में अक्सर मौसम साफ रहता है; मानसून (जुलाई–अगस्त) में भूस्खलन का खतरा—सावधानी से यात्रा करें।"
+  },
+  "weather": {
+    "en": "Mountain weather changes quickly: mornings can be clear and afternoons rainy or cold. Check IMD/local advisories. Pack layers, waterproof jacket, and warm cap. Avoid travel during heavy rain or orange/red alerts in the hills.",
+    "hi": "पहाड़ों में मौसम जल्दी बदलता है—सुबह साफ और दोपहर बाद ठंड/बारिश हो सकती है। आईएमडी/स्थानीय चेतावनी देखें। लेयर्ड कपड़े, वॉटरप्रूफ जैकेट और ऊनी टोपी रखें। भारी बारिश या ऑरेंज/रेड अलर्ट के दौरान यात्रा टालें।"
+  },
+  "registration": {
+    "en": "Complete online registration on the official Uttarakhand Char Dham / tourist portal before travel. Carry ID, booking confirmations, and any biometric/QR verification required at checkpoints. Rules can change each season—verify on the government site.",
+    "hi": "यात्रा से पहले आधिकारिक उत्तराखंड चारधाम/पर्यटन पोर्टल पर ऑनलाइन रजिस्ट्रेशन पूरा करें। पहचान पत्र, बुकिंग कन्फर्मेशन और चेकपोस्ट पर बायोमेट्रिक/क्यूआर सत्यापन (यदि लागू) साथ रखें। नियम हर सीजन बदल सकते हैं—सरकारी साइट पर जाँच करें।"
+  },
+  "kedarnath_trek": {
+    "en": "The Kedarnath trek from Gaurikund is steep in parts—start early, pace yourself, and hydrate. Rest at Rambara and other stops. If you have heart/lung issues, consult a doctor before attempting; consider helicopter if medically advised.",
+    "hi": "गौरीकुंड से केदारनाथ ट्रेक कुछ जगह खड़ी चढ़ाई वाला है—सुबह जल्दी निकलें, धीरे चलें और पानी पिएं। रामबाड़ा आदि विश्राम स्थलों पर रुकें। हृदय/फेफड़ों की समस्या हो तो पहले डॉक्टर से सलाह लें; चिकित्सकीय सलाह पर हेली विकल्प देखें।"
+  },
+  "yamunotri_trek": {
+    "en": "Yamunotri trek is shorter than Kedarnath but still uphill. Wear good trekking shoes, use a walking stick if needed, and start in daylight. Hot springs near the temple are popular—be careful on wet stones.",
+    "hi": "यमुनोत्री ट्रेक केदारनाथ से छोटा है पर फिर भी ऊपर की ढाल है। अच्छे जूते पहनें, जरूरत हो तो छड़ी लें, और दिन के उजाले में चलें। मंदिर के पास गर्म स्रोत लोकप्रिय हैं—गीली चट्टानों पर सावधान रहें।"
+  },
+  "temple_timing": {
+    "en": "Temple timings vary by season and ritual schedule (aarti, afternoon closure). Arrive early morning for darshan in peak season. Confirm the same-day schedule locally or on the shrine board/official notice at the site.",
+    "hi": "मंदिर का समय मौसम और पूजा कार्यक्रम (आरती, दोपहर बंद) के अनुसार बदलता है। भीड़ के समय सुबह जल्दी पहुँचें। उसी दिन का समय स्थानीय सूचना बोर्ड/आधिकारिक नोटिस से जाँच लें।"
+  },
+  "safety": {
+    "en": "Stick to marked trails, avoid night travel in hills, share your itinerary with family, and keep emergency contacts handy. Do not take shortcuts near rivers or landslide zones. Follow instructions from police and disaster teams.",
+    "hi": "चिह्नित रास्तों पर रहें, रात में पहाड़ों में यात्रा से बचें, परिवार को अपना प्लान बताएं और आपातकालीन नंबर साथ रखें। नदी या भूस्खलन क्षेत्र में शॉर्टकट न लें। पुलिस/आपदा दल के निर्देश मानें।"
+  },
+  "altitude": {
+    "en": "Char Dham sites are high altitude. Ascend gradually, sleep well, avoid alcohol, and watch for headache, nausea, or breathlessness—rest and seek medical help if symptoms persist. Diamox is prescription-only; ask a doctor.",
+    "hi": "चारधाम स्थल ऊँचाई पर हैं। धीरे-धीरे चढ़ें, अच्छी नींद लें, शराब से बचें। सिरदर्द, मतली या सांस फूलने पर आराम करें और लक्षण रहें तो चिकित्सक से मिलें। डायमॉक्स केवल डॉक्टर की सलाह पर।"
+  },
+  "network": {
+    "en": "Mobile coverage is patchy beyond towns—BSNL/Jio often work in some valleys but not everywhere. Download offline maps, save important numbers, and inform family when you have signal.",
+    "hi": "कस्बों के बाद मोबाइल नेटवर्क ठीक-ठाक नहीं रहता—कुछ घाटियों में बीएसएनएल/जियो चल सकता है पर हर जगह नहीं। ऑफलाइन मैप डाउनलोड करें, जरूरी नंबर सेव रखें, और सिग्नल मिलने पर परिवार को सूचित करें।"
+  },
+  "food": {
+    "en": "Eat hot, freshly cooked vegetarian food where possible. Carry dry fruits and biscuits for treks. Avoid heavy oily meals before long walks. Drink sealed/boiled water to reduce stomach issues.",
+    "hi": "जहाँ संभव हो ताज़ा गर्म शाकाहारी भोजन करें। ट्रेक के लिए मेवे/बिस्कुट साथ रखें। लंबी चढ़ाई से पहले भारी तला हुआ खाना कम करें। पेट की दिक्कत से बचने के लिए सीलबंद/उबला पानी पिएं।"
+  },
+  "stay": {
+    "en": "Book GMVN/tourism or verified hotels in advance during peak season. Carry confirmation print or offline copy. Homestays and dharamshalas fill fast—reserve early for Kedarnath/Badrinath halts.",
+    "hi": "पीक सीजन में पहले से जीएमवीएन/पर्यटन या सत्यापित होटल बुक करें। कन्फर्मेशन प्रिंट या ऑफलाइन कॉपी रखें। होमस्टे/धर्मशाला जल्दी भर जाते हैं—केदारनाथ/बद्रीनाथ ठहरने की जगह जल्दी बुक करें।"
+  },
+  "transport": {
+    "en": "Shared taxis, buses, and private cabs operate from Haridwar/Rishikesh. Roads are winding—choose experienced drivers. For remote sectors, timings depend on convoy rules and weather; plan buffer days.",
+    "hi": "हरिद्वार/ऋषिकेश से बस, शेयर टैक्सी और प्राइवेट कैब मिलती हैं। रास्ता घुमावदार है—अनुभवी चालक चुनें। दूर के सेक्टर में काफिला नियम और मौसम समय तय करते हैं—अतिरिक्त दिन की योजना रखें।"
+  },
+  "helicopter": {
+    "en": "Helicopter seats are limited and weather-dependent. Book only through authorized operators; carry ID matching your registration. Weight limits apply; cancellations happen in bad weather—keep a road/trek backup plan.",
+    "hi": "हेलीकॉप्टर सीटें सीमित और मौसम पर निर्भर हैं। केवल अधिकृत ऑपरेटर्स से बुक करें; पहचान रजिस्ट्रेशन से मेल खानी चाहिए। वजन सीमा लागू; खराब मौसम में रद्दी संभव—सड़क/ट्रेक विकल्प रखें।"
+  },
+  "packing": {
+    "en": "Pack layers, raincoat, cap, gloves, sunscreen, power bank, torch, basic medicines, and copies of ID/registration. Comfortable trekking shoes are essential; break them in before the trip.",
+    "hi": "लेयर्ड कपद, रेनकोट, टोपी, दस्ताने, सनस्क्रीन, पावर बैंक, टॉर्च, बुनियादी दवाइयाँ और आईडी/रजिस्ट्रेशन की प्रतियाँ रखें। आरामदायक ट्रेकिंग जूते जरूरी हैं—यात्रा से पहले चला लें।"
+  },
+  "duration": {
+    "en": "A full Char Dham circuit often needs 10–14 days including travel and acclimatization, depending on your start city and pace. Add buffer days for weather or road delays.",
+    "hi": "पूरा चारधाम सर्किट में यात्रा और अनुकूलन मिलाकर अक्सर 10–14 दिन लगते हैं—शहर और गति पर निर्भर। मौसम या सड़क देरी के लिए अतिरिक्त दिन जोड़ें।"
+  },
+  "start_point": {
+    "en": "Most pilgrims start from Haridwar or Rishikesh for road connectivity, registration help, and transport hubs. Dehradun airport and Haridwar rail are common entry points.",
+    "hi": "अधिकांश तीर्थयात्री सड़क कनेक्टिविटी, रजिस्ट्रेशन सुविधा और परिवहन के लिए हरिद्वार या ऋषिकेश से शुरुआत करते हैं। देहरादून एयरपोर्ट और हरिद्वार रेल सामान्य प्रवेश बिंदु हैं।"
+  },
+  "darshan": {
+    "en": "For smoother darshan, follow queue discipline, avoid pushing, and keep offerings light. VIP/priority rules change—check official notices. Mobile use may be restricted inside sanctum areas.",
+    "hi": "सुगम दर्शन के लिए कतार में अनुशासन बनाए रखें, धक्का न दें और भेंट हल्की रखें। वीआईपी नियम बदल सकते हैं—आधिकारिक सूचना देखें। गर्भगृह में मोबाइल प्रतिबंधित हो सकता है।"
+  },
+  "health": {
+    "en": "Consult your doctor if you have BP, heart, asthma, or pregnancy concerns. Carry personal medicines, ORS, and a small first-aid kit. Do not ignore chest pain or severe breathlessness—seek help immediately.",
+    "hi": "बीपी, हृदय, अस्थमा या गर्भावस्था की स्थिति में डॉक्टर से सलाह लें। निजी दवाइयाँ, ओआरएस और छोटा फर्स्ट-एड किट रखें। छाती में दर्द या तेज सांस की तकलीफ नज़रअंदाज़ न करें—तुरंत मदद लें।"
+  },
+  "eco": {
+    "en": "Keep the Himalayas clean: no plastic litter, use dustbins, avoid single-use plastic where banned. Respect local culture, wildlife, and water sources—do not pollute rivers.",
+    "hi": "हिमालय साफ रखें: प्लास्टिक न फेंकें, कूड़ेदान का उपयोग करें, जहाँ प्रतिबंध हो वहाँ एकमुश्त प्लास्टिक कम करें। स्थानीय संस्कृति, वन्यजीव और जल स्रोतों का सम्मान करें—नदियों को प्रदूषित न करें।"
+  },
+  "winter": {
+    "en": "In winter, Char Dham shrines are usually closed or inaccessible due to snow. Deities move to winter seats (e.g., Ukhimath, Joshimath, Mukhba, Kharsali). Plan yatra only in the official open season.",
+    "hi": "सर्दियों में चारधाम मंदिर आमतौर पर बर्फ के कारण बंद या दुर्गम हो जाते हैं। विग्रह शीतकालीन स्थानों पर जाते हैं (जैसे उखीमठ, जोशीमठ, मुखबा, खरसाली)। केवल आधिकारिक खुले मौसम में यात्रा की योजना बनाएं।"
+  },
+  "emergency": {
+    "en": "Dial 112 (India emergency) or Uttarakhand disaster helplines when in distress. Share your GPS location with family. For mountain rescue, contact local police outpost or SDRF when network allows.",
+    "hi": "संकट में 112 (आपातकाल) या उत्तराखंड आपदा हेल्पलाइन डायल करें। परिवार के साथ अपना जीपीएस लोकेशन साझा करें। पहाड़ी बचाव के लिए नेटवर्क मिलने पर स्थानीय थाना या एसडीआरएफ से संपर्क करें।"
+  },
+  "documents": {
+    "en": "Carry valid photo ID (Aadhaar/passport), registration slip, hotel and transport bookings, medical prescriptions, and insurance if any. Keep both digital and printed copies in waterproof pouches.",
+    "hi": "वैध फोटो आईडी (आधार/पासपोर्ट), रजिस्ट्रेशन स्लिप, होटल-परिवहन बुकिंग, दवा प्रिस्क्रिप्शन और बीमा (यदि हो) साथ रखें। वॉटरप्रूफ पाउच में डिजिटल और प्रिंट दोनों कॉपी रखें।"
+  },
+  "unknown": {
+    "en": "I focus on Char Dham yatra topics—routes, weather, registration, trekking, stays, and safety. Try asking: “Kedarnath route”, “best time to visit”, or “helicopter booking”. You can also use the quick suggestions below.",
+    "hi": "मैं चारधाम यात्रा से जुड़े विषयों में मदद करता हूँ—रास्ता, मौसम, रजिस्ट्रेशन, ट्रेक, ठहरना और सुरक्षा। पूछें: \"केदारनाथ का रास्ता\", \"सबसे अच्छा समय\", या \"हेलीकॉप्टर बुकिंग\"। नीचे दिए सुझाव भी आज़मा सकते हैं।"
+  }
+}
