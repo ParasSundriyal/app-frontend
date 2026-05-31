@@ -26,7 +26,8 @@
       ],
       "@react-native-community/datetimepicker",
       "expo-sqlite",
-      "expo-asset"
+      "expo-asset",
+      "expo-font"
     ],
     "ios": {
       "supportsTablet": true,
@@ -52,7 +53,6 @@
       "favicon": "./assets/favicon.png"
     },
     "extra": {
-      "apiBaseUrl": "http://192.168.29.54:5000/api",
       "eas": {
         "projectId": "9416fb78-4d29-4c03-ab0c-15124e4c09e5"
       }

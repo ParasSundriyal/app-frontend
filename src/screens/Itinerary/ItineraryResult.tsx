@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,15 +10,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { itineraryAPI } from '../../services/itineraryAPI';
-import { colors, radius, spacing, typography } from '../../theme';
+import { itineraryAPI, GenerateItineraryPayload } from '../../services/itineraryAPI';
+import { TOKENS } from '../../theme/tokens';
 import { DayCard, DayCardData } from './DayCard';
 import { NearbyPlacesCard } from './NearbyPlacesCard';
-
-const OFFLINE_KEY = 'chardham_itinerary_offline';
+import { ExploreNearbyScroll, NearbyPoi } from './ExploreNearbyScroll';
+import { ITINERARY_THEME as IT } from './itineraryTheme';
+import { saveItineraryOffline } from '../../utils/itineraryOfflineStorage';
 
 const DISPLAY_TO_KEY: Record<string, string> = {
   Yamunotri: 'yamunotri',
@@ -66,7 +66,20 @@ export const ItineraryResultScreen: React.FC = () => {
   const route = useRoute<RouteProp<RootStackParamList, 'ItineraryResult'>>();
   const { result: raw, itineraryId, inputParams } = route.params || {};
   const [saving, setSaving] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const [tab, setTab] = useState(0);
+  const [addedPois, setAddedPois] = useState<string[]>([]);
+
+  useEffect(() => {
+    const days = (raw as { days?: unknown[] } | undefined)?.days;
+    if (!days?.length) return;
+    void saveItineraryOffline({
+      savedAt: new Date().toISOString(),
+      result: raw as Record<string, unknown>,
+      inputParams: inputParams as GenerateItineraryPayload | undefined,
+      itineraryId,
+    });
+  }, [raw, itineraryId, inputParams]);
 
   const result = raw as {
     pilgrimName?: string;
@@ -76,8 +89,15 @@ export const ItineraryResultScreen: React.FC = () => {
     alerts?: string[];
     healthWarnings?: string[];
     weatherSummary?: string;
-    days?: DayCardData[];
+    crowdSummary?: string;
+    totalBudget?: {
+      total?: number;
+      perPerson?: number;
+      breakdown?: { transport?: number; accommodation?: number; food?: number; totalKm?: number };
+    };
+    days?: (DayCardData & { nearbyExplore?: NearbyPoi[]; dhamKey?: string })[];
     facilitiesPerDham?: Facilities;
+    nearbyByDham?: Record<string, NearbyPoi[]>;
     selectedDhams?: string[];
     closedDhamWarnings?: string[];
   };
@@ -93,33 +113,75 @@ export const ItineraryResultScreen: React.FC = () => {
   const handleSaveOffline = useCallback(async () => {
     setSaving(true);
     try {
-      const mine = await itineraryAPI.mine();
-      await AsyncStorage.setItem(OFFLINE_KEY, JSON.stringify(mine));
-      Alert.alert('Saved', 'Itinerary synced and stored on this device for offline viewing.');
-    } catch (e: any) {
-      await AsyncStorage.setItem(
-        OFFLINE_KEY,
-        JSON.stringify({ result: raw, itineraryId, offlineOnly: true }),
-      );
-      Alert.alert('Saved locally', e?.message || 'Could not reach server; saved on device only.');
+      await saveItineraryOffline({
+        savedAt: new Date().toISOString(),
+        result: raw as Record<string, unknown>,
+        inputParams: inputParams as GenerateItineraryPayload | undefined,
+        itineraryId,
+      });
+      Alert.alert('Saved', 'Itinerary stored on this device for offline viewing.');
+    } catch (e: unknown) {
+      const err = e as { message?: string };
+      Alert.alert('Save failed', err?.message || 'Could not write to device storage.');
     } finally {
       setSaving(false);
     }
-  }, [raw, itineraryId]);
+  }, [raw, itineraryId, inputParams]);
 
   const handleShare = async () => {
+    const b = result.totalBudget?.breakdown;
+    const dayLines = (result.days || []).map(
+      (d) =>
+        `Day ${d.day} (${d.date}) — ${d.title}\n  ${d.location} · ₹${d.estimatedCost}/person · crowd ${d.crowdLevel || '—'}`,
+    );
     const lines = [
       `Char Dham Yatra — ${result.pilgrimName || 'Pilgrim'}`,
       result.summary || '',
       `Total days: ${result.totalDays} · Est. ₹${result.totalCostPerPerson?.toLocaleString('en-IN')}/person`,
+      b
+        ? `Budget: transport ₹${b.transport} · stay ₹${b.accommodation} · food ₹${b.food} · ~${b.totalKm} km`
+        : '',
+      result.weatherSummary || '',
+      result.crowdSummary || '',
+      '',
+      ...dayLines,
+      '',
       ...(result.alerts || []).map((a) => `• ${a}`),
-    ];
+    ].filter(Boolean);
     try {
-      await Share.share({ message: lines.join('\n\n') });
+      await Share.share({
+        message: lines.join('\n'),
+        title: 'Char Dham Itinerary',
+      });
     } catch {
       /* ignore */
     }
   };
+
+  const handleRegenerate = useCallback(async () => {
+    setRegenerating(true);
+    try {
+      const seed = Math.floor(Math.random() * 100000);
+      const data = await itineraryAPI.regenerate(seed);
+      await saveItineraryOffline({
+        savedAt: new Date().toISOString(),
+        result: data as Record<string, unknown>,
+        inputParams: inputParams as GenerateItineraryPayload | undefined,
+        itineraryId: data.itineraryId as string | undefined,
+      });
+      navigation.setParams({
+        result: data,
+        itineraryId: data.itineraryId as string | undefined,
+        inputParams,
+      });
+      Alert.alert('Updated', 'Itinerary reshuffled with fresh POI suggestions.');
+    } catch (e: unknown) {
+      const err = e as { message?: string };
+      Alert.alert('Regenerate failed', err?.message || 'Try again');
+    } finally {
+      setRegenerating(false);
+    }
+  }, [navigation, inputParams]);
 
   if (!result?.days?.length) {
     return (
@@ -134,8 +196,46 @@ export const ItineraryResultScreen: React.FC = () => {
 
   const vehicleType = (inputParams as { vehicleType?: string } | undefined)?.vehicleType || 'car';
 
+  const renderSummaryCard = () => {
+    const b = result.totalBudget;
+    const br = b?.breakdown;
+    return (
+      <View style={styles.summaryCard}>
+        <Text style={styles.summaryTitle}>Trip summary</Text>
+        <View style={styles.dhamBadges}>
+          {(result.selectedDhams || []).map((k) => (
+            <View key={k} style={styles.dhamPill}>
+              <Text style={styles.dhamPillText}>
+                {k.charAt(0).toUpperCase() + k.slice(1)}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.summaryStat}>
+          {result.totalDays} days
+          {br?.totalKm != null ? ` · ~${br.totalKm} km` : ''} · ₹
+          {(b?.total ?? (result.totalCostPerPerson || 0) * 1).toLocaleString('en-IN')} total
+        </Text>
+        {br ? (
+          <View style={styles.budgetGrid}>
+            <Text style={styles.budgetItem}>🚗 Transport ₹{br.transport?.toLocaleString('en-IN')}</Text>
+            <Text style={styles.budgetItem}>🏨 Stay ₹{br.accommodation?.toLocaleString('en-IN')}</Text>
+            <Text style={styles.budgetItem}>🍽️ Food ₹{br.food?.toLocaleString('en-IN')}</Text>
+          </View>
+        ) : null}
+        {result.weatherSummary ? (
+          <Text style={styles.summaryCardLine}>🌤️ {result.weatherSummary}</Text>
+        ) : null}
+        {result.crowdSummary ? (
+          <Text style={styles.summaryCardLine}>👥 {result.crowdSummary}</Text>
+        ) : null}
+      </View>
+    );
+  };
+
   const renderItinerary = () => (
     <ScrollView style={styles.tabScroll} contentContainerStyle={styles.tabContent}>
+      {renderSummaryCard()}
       {(result.closedDhamWarnings || []).map((w, i) => (
         <View key={`c-${i}`} style={styles.alertBanner}>
           <Text style={styles.alertText}>ℹ️ {w}</Text>
@@ -155,7 +255,7 @@ export const ItineraryResultScreen: React.FC = () => {
         const dk = d.dham ? DISPLAY_TO_KEY[d.dham] || String(d.dham).toLowerCase() : null;
         const fac = dk ? facilities[dk] : undefined;
         return (
-          <View key={idx} style={{ marginBottom: spacing.md }}>
+          <View key={idx} style={styles.dayWrap}>
             <DayCard data={d} />
             {dk ? (
               <TouchableOpacity
@@ -170,6 +270,24 @@ export const ItineraryResultScreen: React.FC = () => {
                 <Text style={styles.mapBtnText}>View on map</Text>
               </TouchableOpacity>
             ) : null}
+            <ExploreNearbyScroll
+              dham={d.dham || ''}
+              items={
+                (d.nearbyExplore?.length
+                  ? d.nearbyExplore
+                  : dk
+                    ? (result.nearbyByDham?.[dk] as NearbyPoi[] | undefined) ||
+                      (fac?.nearbyAttractions as NearbyPoi[] | undefined)
+                    : []) || []
+              }
+              onAdd={(poi) => {
+                const id = poi.xid || poi.name;
+                if (!addedPois.includes(id)) {
+                  setAddedPois((prev) => [...prev, id]);
+                  Alert.alert('Added', `${poi.name} noted for your plan.`);
+                }
+              }}
+            />
             <NearbyPlacesCard
               dham={d.dham}
               crowdLevel={d.crowdLevel}
@@ -268,7 +386,7 @@ export const ItineraryResultScreen: React.FC = () => {
     const p = slotPct(a, t);
     if (p > 0.5) return '#16a34a';
     if (p >= 0.2) return '#d97706';
-    return colors.error;
+    return TOKENS.colors.danger;
   };
 
   const renderParking = () => (
@@ -433,11 +551,26 @@ export const ItineraryResultScreen: React.FC = () => {
       {tab === 3 ? renderCheckpoints() : null}
 
       <View style={styles.footer}>
+        <TouchableOpacity
+          style={styles.outline}
+          onPress={handleRegenerate}
+          disabled={regenerating}
+        >
+          {regenerating ? (
+            <ActivityIndicator color={IT.green} />
+          ) : (
+            <Text style={styles.outlineText}>↻ Regenerate</Text>
+          )}
+        </TouchableOpacity>
         <TouchableOpacity style={styles.outline} onPress={handleShare}>
-          <Text style={styles.outlineText}>Share</Text>
+          <Text style={styles.outlineText}>Share / Export</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.primary} onPress={handleSaveOffline} disabled={saving}>
-          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Save offline</Text>}
+          {saving ? (
+            <ActivityIndicator color={TOKENS.colors.white} />
+          ) : (
+            <Text style={styles.primaryText}>Save offline</Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -445,164 +578,194 @@ export const ItineraryResultScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl },
-  btn: { marginTop: spacing.md, padding: spacing.md, backgroundColor: colors.primary, borderRadius: radius.lg },
-  btnText: { color: '#fff', fontWeight: '700' },
-  header: { padding: spacing.lg, paddingBottom: spacing.sm },
-  h1: { fontSize: typography['2xl'], fontWeight: '800' },
-  h2: { fontSize: typography.sm, color: colors.neutral[600], marginTop: 4 },
-  badges: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  badgePill: {
-    backgroundColor: colors.neutral[100],
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.full,
+  summaryCard: {
+    backgroundColor: IT.white,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: IT.border,
   },
-  badgeCost: { backgroundColor: colors.primarySubtle },
-  badgePillText: { fontWeight: '700', fontSize: 12 },
-  weatherLine: { marginTop: spacing.sm, fontSize: typography.sm, color: colors.neutral[700] },
-  summaryLine: { marginTop: spacing.sm, fontSize: typography.xs, color: colors.neutral[600] },
+  summaryTitle: { fontSize: 18, fontWeight: '800', color: IT.greenDark, marginBottom: 10 },
+  dhamBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+  dhamPill: {
+    backgroundColor: IT.saffronLight,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  dhamPillText: { fontSize: 11, fontWeight: '700', color: IT.saffronDark },
+  summaryStat: { fontSize: 14, fontWeight: '600', color: IT.text, marginBottom: 8 },
+  budgetGrid: { gap: 4, marginBottom: 8 },
+  budgetItem: { fontSize: 12, color: IT.textMuted },
+  summaryCardLine: { fontSize: 12, color: IT.textMuted, marginTop: 4 },
+  wrap: { flex: 1, backgroundColor: TOKENS.colors.bg },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: TOKENS.spacing.xl },
+  btn: { marginTop: TOKENS.spacing.md, padding: TOKENS.spacing.md, backgroundColor: TOKENS.colors.teal, borderRadius: TOKENS.radius.full },
+  btnText: { color: TOKENS.colors.white, fontWeight: '600' },
+  header: {
+    padding: TOKENS.spacing.lg,
+    paddingBottom: TOKENS.spacing.md,
+    backgroundColor: TOKENS.colors.forest,
+    borderBottomLeftRadius: TOKENS.radius.xl,
+    borderBottomRightRadius: TOKENS.radius.xl,
+  },
+  h1: { fontSize: TOKENS.font.xl, fontWeight: '600', color: TOKENS.colors.white },
+  h2: { fontSize: TOKENS.font.sm, color: 'rgba(255,255,255,0.8)', marginTop: 4 },
+  badges: { flexDirection: 'row', gap: TOKENS.spacing.sm, marginTop: TOKENS.spacing.md },
+  badgePill: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: TOKENS.spacing.md,
+    paddingVertical: 6,
+    borderRadius: TOKENS.radius.full,
+  },
+  badgeCost: { backgroundColor: 'rgba(255,255,255,0.18)' },
+  badgePillText: { fontWeight: '600', fontSize: TOKENS.font.xs, color: TOKENS.colors.white },
+  weatherLine: { marginTop: TOKENS.spacing.sm, fontSize: TOKENS.font.sm, color: 'rgba(255,255,255,0.85)' },
+  summaryLine: { marginTop: TOKENS.spacing.sm, fontSize: TOKENS.font.xs, color: 'rgba(255,255,255,0.75)' },
+  dayWrap: { marginBottom: TOKENS.spacing.md },
   tabBar: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.xs,
+    borderBottomWidth: 0.5,
+    borderColor: TOKENS.colors.borderMid,
+    paddingHorizontal: TOKENS.spacing.xs,
+    backgroundColor: TOKENS.colors.card,
   },
-  tabBtn: { flex: 1, paddingVertical: spacing.sm, alignItems: 'center' },
-  tabBtnOn: { borderBottomWidth: 2, borderColor: colors.primary },
-  tabTxt: { fontSize: 10, fontWeight: '600', color: colors.neutral[600] },
-  tabTxtOn: { color: colors.primary },
+  tabBtn: { flex: 1, paddingVertical: TOKENS.spacing.sm, alignItems: 'center' },
+  tabBtnOn: { borderBottomWidth: 2, borderColor: TOKENS.colors.teal },
+  tabTxt: { fontSize: 10, fontWeight: '600', color: TOKENS.colors.textSub },
+  tabTxtOn: { color: TOKENS.colors.teal },
   tabScroll: { flex: 1 },
-  tabContent: { padding: spacing.lg, paddingBottom: 100 },
+  tabContent: { padding: TOKENS.spacing.lg, paddingBottom: 100 },
   alertBanner: {
-    backgroundColor: '#fff7ed',
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: '#fed7aa',
+    backgroundColor: TOKENS.colors.amberLight,
+    borderRadius: TOKENS.radius.md,
+    padding: TOKENS.spacing.sm,
+    marginBottom: TOKENS.spacing.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: TOKENS.colors.amber,
   },
-  alertText: { fontSize: typography.xs, color: '#9a3412' },
+  alertText: { fontSize: TOKENS.font.xs, color: TOKENS.colors.amber },
   healthBanner: {
-    backgroundColor: '#eff6ff',
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: TOKENS.colors.tealLight,
+    borderRadius: TOKENS.radius.md,
+    padding: TOKENS.spacing.sm,
+    marginBottom: TOKENS.spacing.sm,
   },
-  healthText: { fontSize: typography.xs, color: colors.neutral[800] },
-  section: { marginBottom: spacing.xl },
-  sectionTitle: { fontSize: typography.lg, fontWeight: '800', marginBottom: spacing.sm },
-  empty: { fontSize: typography.sm, color: colors.neutral[600] },
+  healthText: { fontSize: TOKENS.font.xs, color: TOKENS.colors.forest },
+  section: { marginBottom: TOKENS.spacing.xl },
+  sectionTitle: { fontSize: TOKENS.font.lg, fontWeight: '600', marginBottom: TOKENS.spacing.sm, color: TOKENS.colors.text },
+  empty: { fontSize: TOKENS.font.sm, color: TOKENS.colors.textSub },
   hotelCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    backgroundColor: colors.surface,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
+    borderRadius: TOKENS.radius.lg,
+    padding: TOKENS.spacing.md,
+    marginBottom: TOKENS.spacing.md,
+    backgroundColor: TOKENS.colors.card,
   },
-  hotelName: { fontSize: typography.base, fontWeight: '800' },
+  hotelName: { fontSize: TOKENS.font.md, fontWeight: '600', color: TOKENS.colors.text },
   row: { flexDirection: 'row', gap: 6, marginTop: 4 },
   badge: {
     fontSize: 10,
     fontWeight: '700',
-    backgroundColor: colors.neutral[100],
+    backgroundColor: TOKENS.colors.bgSecondary,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
     overflow: 'hidden',
   },
-  badgeG: { fontSize: 10, fontWeight: '800', color: '#1e40af', backgroundColor: '#dbeafe', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  price: { marginTop: 6, fontSize: typography.sm, fontWeight: '600' },
-  rating: { fontSize: typography.xs, color: colors.neutral[600], marginTop: 2 },
-  amen: { fontSize: typography.xs, color: colors.neutral[700], marginTop: 4 },
-  phone: { marginTop: 6, color: colors.primary, fontWeight: '700' },
+  badgeG: { fontSize: 10, fontWeight: '800', color: '#185FA5', backgroundColor: TOKENS.colors.tileBlue, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  price: { marginTop: 6, fontSize: TOKENS.font.sm, fontWeight: '600', color: TOKENS.colors.text },
+  rating: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub, marginTop: 2 },
+  amen: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub, marginTop: 4 },
+  phone: { marginTop: 6, color: TOKENS.colors.teal, fontWeight: '700' },
   bookBtn: {
-    marginTop: spacing.md,
-    backgroundColor: colors.primary,
-    padding: spacing.sm,
-    borderRadius: radius.md,
+    marginTop: TOKENS.spacing.md,
+    backgroundColor: TOKENS.colors.teal,
+    height: 48,
+    borderRadius: TOKENS.radius.full,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  bookBtnText: { color: '#fff', fontWeight: '800' },
+  bookBtnText: { color: TOKENS.colors.white, fontWeight: '600' },
   banner: {
-    fontSize: typography.xs,
-    backgroundColor: '#eff6ff',
-    padding: spacing.md,
-    borderRadius: radius.md,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    fontSize: TOKENS.font.xs,
+    backgroundColor: TOKENS.colors.tileBlue,
+    padding: TOKENS.spacing.md,
+    borderRadius: TOKENS.radius.md,
+    marginBottom: TOKENS.spacing.md,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
   },
   kedBanner: {
-    fontSize: typography.xs,
-    backgroundColor: '#fffbeb',
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: '#fcd34d',
+    fontSize: TOKENS.font.xs,
+    backgroundColor: TOKENS.colors.amberLight,
+    padding: TOKENS.spacing.sm,
+    borderRadius: TOKENS.radius.md,
+    marginBottom: TOKENS.spacing.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: TOKENS.colors.amber,
   },
   parkCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    backgroundColor: colors.surface,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
+    borderRadius: TOKENS.radius.lg,
+    padding: TOKENS.spacing.md,
+    marginBottom: TOKENS.spacing.md,
+    backgroundColor: TOKENS.colors.card,
   },
-  parkTitle: { fontSize: typography.base, fontWeight: '800' },
-  parkSub: { fontSize: typography.xs, color: colors.neutral[500], marginTop: 2 },
-  parkMeta: { fontSize: typography.xs, color: colors.neutral[600], marginTop: 4 },
-  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
-  slotCell: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.sm, minWidth: '22%' },
-  slotCellHi: { borderColor: colors.primary, backgroundColor: colors.primarySubtle },
-  slotLabel: { fontSize: 9, fontWeight: '700', color: colors.neutral[600] },
+  parkTitle: { fontSize: TOKENS.font.md, fontWeight: '600', color: TOKENS.colors.text },
+  parkSub: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub, marginTop: 2 },
+  parkMeta: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub, marginTop: 4 },
+  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: TOKENS.spacing.sm, marginTop: TOKENS.spacing.sm },
+  slotCell: { borderWidth: 0.5, borderColor: TOKENS.colors.border, borderRadius: TOKENS.radius.md, padding: TOKENS.spacing.sm, minWidth: '22%' },
+  slotCellHi: { borderColor: TOKENS.colors.teal, backgroundColor: TOKENS.colors.tealLight, borderWidth: 1 },
+  slotLabel: { fontSize: 9, fontWeight: '700', color: TOKENS.colors.textSub },
   slotNums: { fontSize: 12, fontWeight: '800', marginTop: 2 },
-  hours: { fontSize: typography.xs, marginTop: 4 },
+  hours: { fontSize: TOKENS.font.xs, marginTop: 4, color: TOKENS.colors.textSub },
   cpCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    backgroundColor: colors.surface,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
+    borderRadius: TOKENS.radius.lg,
+    padding: TOKENS.spacing.md,
+    marginBottom: TOKENS.spacing.md,
+    backgroundColor: TOKENS.colors.card,
   },
-  cpName: { fontSize: typography.base, fontWeight: '800' },
-  desc: { fontSize: typography.xs, color: colors.neutral[700], marginTop: 4 },
-  coords: { fontSize: 10, color: colors.neutral[500], marginTop: 4 },
-  mapBtn: { marginTop: spacing.sm, alignSelf: 'flex-start', paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: colors.primary },
-  mapBtnText: { color: colors.primary, fontWeight: '700', fontSize: typography.xs },
+  cpName: { fontSize: TOKENS.font.md, fontWeight: '600', color: TOKENS.colors.text },
+  desc: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub, marginTop: 4 },
+  coords: { fontSize: 10, color: TOKENS.colors.textHint, marginTop: 4 },
+  mapBtn: { marginTop: TOKENS.spacing.sm, alignSelf: 'flex-start', paddingHorizontal: TOKENS.spacing.md, paddingVertical: 6, borderRadius: TOKENS.radius.full, borderWidth: 1, borderColor: TOKENS.colors.teal },
+  mapBtnText: { color: TOKENS.colors.teal, fontWeight: '700', fontSize: TOKENS.font.xs },
   footer: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    gap: TOKENS.spacing.sm,
+    padding: TOKENS.spacing.md,
+    borderTopWidth: 0.5,
+    borderColor: TOKENS.colors.borderMid,
+    backgroundColor: TOKENS.colors.card,
   },
   outline: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    borderRadius: radius.lg,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
+    height: 48,
+    borderRadius: TOKENS.radius.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  outlineText: { fontWeight: '700' },
+  outlineText: { fontWeight: '600', color: TOKENS.colors.text },
   primary: {
     flex: 1,
-    backgroundColor: colors.primary,
-    padding: spacing.md,
-    borderRadius: radius.lg,
+    backgroundColor: TOKENS.colors.teal,
+    height: 48,
+    borderRadius: TOKENS.radius.full,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  primaryText: { color: '#fff', fontWeight: '800' },
-  subHead: { fontSize: typography.sm, fontWeight: '700', marginTop: spacing.md, marginBottom: spacing.xs },
-  taxiRow: { paddingVertical: spacing.xs, borderBottomWidth: 1, borderColor: colors.border },
-  taxiName: { fontSize: typography.sm, fontWeight: '700' },
-  taxiMeta: { fontSize: typography.xs, color: colors.neutral[600] },
+  primaryText: { color: TOKENS.colors.white, fontWeight: '600' },
+  subHead: { fontSize: TOKENS.font.sm, fontWeight: '600', marginTop: TOKENS.spacing.md, marginBottom: TOKENS.spacing.xs, color: TOKENS.colors.text },
+  taxiRow: { paddingVertical: TOKENS.spacing.xs, borderBottomWidth: 0.5, borderColor: TOKENS.colors.border },
+  taxiName: { fontSize: TOKENS.font.sm, fontWeight: '600', color: TOKENS.colors.text },
+  taxiMeta: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub },
 });

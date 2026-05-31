@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { api } from '../api/client';
-import { colors, radius, spacing, typography } from '../theme';
+import { TOKENS } from '../theme/tokens';
 
 const DHAMS = ['Yamunotri', 'Gangotri', 'Kedarnath', 'Badrinath'] as const;
 
@@ -55,7 +55,7 @@ export const DhamPassScreen: React.FC = () => {
       <Text style={styles.title}>Dham pass</Text>
       <Text style={styles.sub}>Issue a pass · QR encodes passId only</Text>
 
-      {loading ? <ActivityIndicator color={colors.primary} /> : null}
+      {loading ? <ActivityIndicator color={TOKENS.colors.teal} /> : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
 
       <View style={styles.card}>
@@ -103,36 +103,36 @@ export const DhamPassScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing['4xl'] },
-  title: { fontSize: typography['2xl'], fontWeight: '700' },
-  sub: { fontSize: typography.sm, color: colors.neutral[500], marginBottom: spacing.lg },
+  container: { flex: 1, backgroundColor: TOKENS.colors.bg },
+  content: { padding: TOKENS.spacing.lg, paddingBottom: TOKENS.spacing.xxl },
+  title: { fontSize: TOKENS.font.xl, fontWeight: '600', color: TOKENS.colors.text },
+  sub: { fontSize: TOKENS.font.sm, color: TOKENS.colors.textSub, marginBottom: TOKENS.spacing.lg },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.lg,
+    backgroundColor: TOKENS.colors.forest,
+    borderRadius: 20,
+    padding: TOKENS.spacing.lg,
+    borderWidth: 0.5,
+    borderColor: 'rgba(255,255,255,0.15)',
+    marginBottom: TOKENS.spacing.lg,
   },
-  label: { fontSize: typography.sm, color: colors.neutral[600], marginBottom: spacing.xs },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
-  chipOn: { backgroundColor: colors.primarySubtle, borderColor: colors.primary },
-  chipText: { fontSize: typography.xs, color: colors.neutral[800] },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
-  primaryBtn: { backgroundColor: colors.primary, padding: spacing.md, borderRadius: radius.lg, alignItems: 'center' },
-  primaryText: { color: colors.surface, fontWeight: '600' },
-  section: { fontSize: typography.lg, fontWeight: '600', marginBottom: spacing.sm },
-  passRow: { padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border },
-  passTitle: { fontWeight: '600' },
-  passMeta: { fontSize: typography.sm, color: colors.neutral[500] },
-  err: { color: colors.error, marginBottom: spacing.md },
-  modalBg: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.lg },
-  modalCard: { backgroundColor: colors.surface, borderRadius: radius['2xl'], padding: spacing['2xl'], alignItems: 'center' },
-  modalTitle: { fontSize: typography.lg, fontWeight: '700', marginBottom: spacing.lg },
-  qrWrap: { padding: spacing.md, backgroundColor: colors.surface },
-  passId: { fontSize: typography.xs, color: colors.neutral[500], marginTop: spacing.md },
-  closeBtn: { marginTop: spacing.lg, paddingHorizontal: spacing['2xl'], paddingVertical: spacing.md },
-  closeText: { color: colors.primary, fontWeight: '600' },
+  label: { fontSize: TOKENS.font.sm, color: 'rgba(255,255,255,0.75)', marginBottom: TOKENS.spacing.xs },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: TOKENS.spacing.sm, marginBottom: TOKENS.spacing.md },
+  chip: { paddingHorizontal: TOKENS.spacing.md, paddingVertical: TOKENS.spacing.sm, borderRadius: TOKENS.radius.full, borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.28)' },
+  chipOn: { backgroundColor: TOKENS.colors.tealLight, borderColor: TOKENS.colors.teal },
+  chipText: { fontSize: TOKENS.font.xs, color: TOKENS.colors.white },
+  input: { borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.28)', borderRadius: TOKENS.radius.md, padding: TOKENS.spacing.md, marginBottom: TOKENS.spacing.md, color: TOKENS.colors.white },
+  primaryBtn: { backgroundColor: TOKENS.colors.teal, height: 52, borderRadius: TOKENS.radius.full, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { color: TOKENS.colors.white, fontWeight: '600', fontSize: TOKENS.font.md },
+  section: { fontSize: TOKENS.font.lg, fontWeight: '600', marginBottom: TOKENS.spacing.sm, color: TOKENS.colors.text },
+  passRow: { padding: TOKENS.spacing.md, backgroundColor: TOKENS.colors.card, borderRadius: TOKENS.radius.lg, marginBottom: TOKENS.spacing.sm, borderWidth: 0.5, borderColor: TOKENS.colors.border },
+  passTitle: { fontWeight: '600', color: TOKENS.colors.text },
+  passMeta: { fontSize: TOKENS.font.sm, color: TOKENS.colors.textSub },
+  err: { color: TOKENS.colors.danger, marginBottom: TOKENS.spacing.md },
+  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: TOKENS.spacing.lg },
+  modalCard: { backgroundColor: TOKENS.colors.card, borderRadius: TOKENS.radius.xl, padding: TOKENS.spacing.xl, alignItems: 'center' },
+  modalTitle: { fontSize: TOKENS.font.lg, fontWeight: '600', marginBottom: TOKENS.spacing.lg, color: TOKENS.colors.text },
+  qrWrap: { padding: TOKENS.spacing.md, backgroundColor: TOKENS.colors.card, borderRadius: TOKENS.radius.sm },
+  passId: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub, marginTop: TOKENS.spacing.md },
+  closeBtn: { marginTop: TOKENS.spacing.lg, paddingHorizontal: TOKENS.spacing.xl, paddingVertical: TOKENS.spacing.md },
+  closeText: { color: TOKENS.colors.teal, fontWeight: '600' },
 });

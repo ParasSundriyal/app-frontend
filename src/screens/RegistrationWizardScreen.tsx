@@ -12,7 +12,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { colors, radius, spacing, typography } from '../theme';
+import { TOKENS } from '../theme/tokens';
 import { captureApproximateLocationForRegistration } from '../utils/registrationLocation';
 
 const CONDITIONS = ['heart', 'bp', 'knee', 'asthma', 'diabetes', 'pregnancy', 'none'] as const;
@@ -110,9 +110,26 @@ export const RegistrationWizardScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Pilgrim registration</Text>
-      <Text style={styles.step}>Step {step} of 6</Text>
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Pilgrim registration</Text>
+        <Text style={styles.headerStep}>{step} of 6</Text>
+      </View>
+
+      <View style={styles.progressWrap}>
+        <View style={styles.progressRow}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <React.Fragment key={i}>
+              {i < step ? <View style={styles.dotDone} /> : null}
+              {i === step ? <View style={styles.dotActive} /> : null}
+              {i > step ? <View style={styles.dotIdle} /> : null}
+              {i < 6 ? <View style={[styles.connector, i < step ? styles.connectorDone : null]} /> : null}
+            </React.Fragment>
+          ))}
+        </View>
+      </View>
+
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
 
       {step === 1 && (
         <View style={styles.card}>
@@ -153,13 +170,20 @@ export const RegistrationWizardScreen: React.FC = () => {
 
       {step === 4 && (
         <View style={styles.card}>
-          <Text style={styles.h}>Health</Text>
+          <Text style={styles.h}>Health profile</Text>
           {CONDITIONS.map((c) => (
             <TouchableOpacity key={c} onPress={() => toggleH(c)}>
               <Text style={styles.line}>{health.includes(c) ? '✓' : '○'} {c}</Text>
             </TouchableOpacity>
           ))}
-          <Text style={[styles.label, { marginTop: spacing.md }]}>Fitness</Text>
+          {health.some((h) => ['heart', 'bp', 'asthma', 'pregnancy'].includes(h)) ? (
+            <View style={styles.insightBox}>
+              <Text style={styles.insightText}>
+                Helicopter or assisted Kedarnath route is recommended based on selected health profile.
+              </Text>
+            </View>
+          ) : null}
+          <Text style={[styles.label, { marginTop: TOKENS.spacing.md }]}>Fitness</Text>
           <View style={styles.row}>
             {(['low', 'moderate', 'active'] as const).map((f) => (
               <TouchableOpacity key={f} style={[styles.chip, fitness === f && styles.chipOn]} onPress={() => setFitness(f)}>
@@ -204,26 +228,106 @@ export const RegistrationWizardScreen: React.FC = () => {
           </TouchableOpacity>
         )}
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing['4xl'] },
-  title: { fontSize: typography['2xl'], fontWeight: '700' },
-  step: { color: colors.neutral[500], marginBottom: spacing.lg },
-  card: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, borderWidth: 1, borderColor: colors.border },
-  h: { fontWeight: '700', marginBottom: spacing.md },
-  label: { fontSize: typography.sm, color: colors.neutral[600], marginBottom: spacing.xs },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
-  chipOn: { backgroundColor: colors.primarySubtle, borderColor: colors.primary },
-  chipText: { fontSize: 11, color: colors.neutral[800] },
-  line: { marginBottom: spacing.xs, fontSize: typography.sm },
-  nav: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
-  primary: { flex: 1, backgroundColor: colors.primary, padding: spacing.md, borderRadius: radius.lg, alignItems: 'center' },
-  primaryText: { color: '#fff', fontWeight: '600' },
-  secondary: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  container: { flex: 1, backgroundColor: TOKENS.colors.bg },
+  header: {
+    backgroundColor: TOKENS.colors.forest,
+    paddingTop: 52,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerTitle: { color: TOKENS.colors.white, fontSize: 17, fontWeight: '600' },
+  headerStep: { color: 'rgba(255,255,255,0.7)', fontSize: 13 },
+  progressWrap: { backgroundColor: TOKENS.colors.bg, paddingHorizontal: 20, paddingVertical: 14 },
+  progressRow: { flexDirection: 'row', alignItems: 'center' },
+  dotDone: { width: 8, height: 8, borderRadius: 8, backgroundColor: TOKENS.colors.teal },
+  dotActive: { width: 24, height: 8, borderRadius: 6, backgroundColor: TOKENS.colors.teal },
+  dotIdle: {
+    width: 8,
+    height: 8,
+    borderRadius: 8,
+    backgroundColor: TOKENS.colors.bgSecondary,
+    borderWidth: 1,
+    borderColor: TOKENS.colors.borderMid,
+  },
+  connector: { flex: 1, height: 1, backgroundColor: TOKENS.colors.borderMid, marginHorizontal: 6 },
+  connectorDone: { backgroundColor: TOKENS.colors.tealMid },
+  scroll: { flex: 1 },
+  content: { padding: 20, paddingBottom: TOKENS.spacing.xxl },
+  card: {
+    backgroundColor: TOKENS.colors.card,
+    borderRadius: TOKENS.radius.lg,
+    padding: TOKENS.spacing.lg,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
+  },
+  h: { fontSize: 17, fontWeight: '600', color: TOKENS.colors.text, marginBottom: 4 },
+  label: { fontSize: 13, color: TOKENS.colors.textSub, marginBottom: 8, marginTop: 6 },
+  input: {
+    height: 52,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
+    borderRadius: TOKENS.radius.md,
+    paddingHorizontal: 16,
+    marginBottom: TOKENS.spacing.md,
+    backgroundColor: TOKENS.colors.card,
+    color: TOKENS.colors.text,
+  },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: TOKENS.radius.full,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.borderMid,
+    backgroundColor: TOKENS.colors.card,
+  },
+  chipOn: { backgroundColor: TOKENS.colors.tealLight, borderColor: TOKENS.colors.teal, borderWidth: 1 },
+  chipText: { fontSize: 13, color: TOKENS.colors.textSub },
+  line: { marginBottom: TOKENS.spacing.xs, fontSize: 14, color: TOKENS.colors.text },
+  insightBox: {
+    backgroundColor: TOKENS.colors.amberLight,
+    borderLeftWidth: 3,
+    borderLeftColor: TOKENS.colors.amber,
+    borderTopRightRadius: 8,
+    borderBottomRightRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginTop: TOKENS.spacing.md,
+  },
+  insightText: { fontSize: 12, color: TOKENS.colors.amber },
+  nav: {
+    flexDirection: 'row',
+    gap: TOKENS.spacing.md,
+    marginTop: TOKENS.spacing.lg,
+    backgroundColor: TOKENS.colors.card,
+    borderTopWidth: 0.5,
+    borderTopColor: TOKENS.colors.borderMid,
+    paddingTop: 16,
+  },
+  primary: {
+    flex: 1,
+    backgroundColor: TOKENS.colors.teal,
+    height: 52,
+    borderRadius: TOKENS.radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryText: { color: TOKENS.colors.white, fontWeight: '600', fontSize: 16 },
+  secondary: {
+    paddingHorizontal: TOKENS.spacing.lg,
+    height: 52,
+    borderRadius: TOKENS.radius.md,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
+    justifyContent: 'center',
+  },
 });

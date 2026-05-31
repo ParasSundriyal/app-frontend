@@ -1,23 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
+  Image,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { BrutalCard } from '../components/BrutalCard';
+import { DHAM_IMAGE_CROP, DHAM_IMAGES } from '../constants/dhamImages';
 import { useI18n } from '../i18n/I18nContext';
-import { colors, radius, shadows, spacing, touchOpacity, typography } from '../theme';
+import { NEO, brutalShadow } from '../theme/neoBrutal';
+import { touchOpacity } from '../theme';
+import { TOKENS } from '../theme/tokens';
 
 interface Hotel {
   _id: string;
   name: string;
   location: string;
+  dham?: string;
   rating: number;
   pricePerNight: number;
   availableRooms: number;
@@ -42,6 +50,69 @@ interface Booking {
   amount: number;
 }
 
+const DHAMS = [
+  { key: 'yamunotri' as const, label: 'Yamunotri', color: NEO.sky },
+  { key: 'gangotri' as const, label: 'Gangotri', color: NEO.mint },
+  { key: 'kedarnath' as const, label: 'Kedarnath', color: NEO.lavender },
+  { key: 'badrinath' as const, label: 'Badrinath', color: NEO.saffron },
+];
+
+type DhamKey = (typeof DHAMS)[number]['key'];
+
+const CORE_FEATURES = [
+  {
+    key: 'it',
+  
+    emoji: '🗺️',
+    titleKey: 'nav.itinerary',
+    nav: 'ItineraryPlanner',
+    color: NEO.mint,
+  },
+  {
+    key: 'live',
+   
+    emoji: '📡',
+    titleKey: 'nav.live',
+    nav: 'LiveDhamDashboard',
+    color: NEO.coral,
+  },
+  {
+    key: 'maps',
+   
+    emoji: '🧭',
+    titleKey: 'nav.maps',
+    nav: 'OfflineMaps',
+    color: NEO.sky,
+  },
+  {
+    key: 'pass',
+  
+    emoji: '🎫',
+    titleKey: 'nav.passes',
+    nav: 'DhamPass',
+    color: NEO.bgAlt,
+  },
+];
+
+function normalize(s: string) {
+  return s.trim().toLowerCase();
+}
+
+function itemMatchesDham(
+  item: { location?: string; dham?: string },
+  dhamKey: DhamKey,
+): boolean {
+  const loc = normalize(item.location || '');
+  const field = normalize(item.dham || '');
+  const label = DHAMS.find((d) => d.key === dhamKey)?.label.toLowerCase() || '';
+  return (
+    field === dhamKey ||
+    field.includes(dhamKey) ||
+    loc.includes(dhamKey) ||
+    loc.includes(label)
+  );
+}
+
 export const DashboardScreen: React.FC = () => {
   const { user } = useAuth();
   const { t } = useI18n();
@@ -52,10 +123,11 @@ export const DashboardScreen: React.FC = () => {
   const [taxis, setTaxis] = useState<Taxi[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDham, setSelectedDham] = useState<DhamKey | null>(null);
 
   const load = async () => {
     try {
-      setLoading(true);
       setError(null);
       const [hotelsRes, taxisRes, bookingsRes] = await Promise.all([
         api.hotels.getAll({ available: true }),
@@ -82,364 +154,547 @@ export const DashboardScreen: React.FC = () => {
     load();
   };
 
-  const summaryCards = [
-    { label: 'Hotels', value: hotels.filter((h) => h.availableRooms > 0).length, icon: '🏨', color: colors.primary, bg: colors.primarySubtle },
-    { label: 'Taxis', value: taxis.filter((t) => t.isAvailable).length, icon: '🚗', color: colors.saffron, bg: colors.saffronSubtle },
-    { label: 'Bookings', value: bookings.length, icon: '📋', color: colors.info, bg: colors.infoMuted },
+  const searchSuggestions = useMemo(() => {
+    const q = normalize(searchQuery);
+    if (!q) return DHAMS;
+    return DHAMS.filter(
+      (d) => d.label.toLowerCase().includes(q) || d.key.includes(q),
+    );
+  }, [searchQuery]);
+
+  const activeDham = selectedDham;
+  const activeDhamLabel = DHAMS.find((d) => d.key === activeDham)?.label;
+
+  const filteredHotels = useMemo(() => {
+    if (!activeDham) return [];
+    return hotels.filter((h) => itemMatchesDham(h, activeDham));
+  }, [hotels, activeDham]);
+
+  const filteredTaxis = useMemo(() => {
+    if (!activeDham) return [];
+    return taxis.filter((taxi) => itemMatchesDham(taxi, activeDham));
+  }, [taxis, activeDham]);
+
+  const quickStats = [
+    {
+      label: 'Active bookings',
+      value: String(bookings.filter((b) => b.status === 'confirmed' || b.status === 'active').length),
+      icon: '🎫',
+      color: NEO.mint,
+    },
+    {
+      label: selectedDham ? `${activeDhamLabel} stays` : 'Pick a dham',
+      value: selectedDham ? String(filteredHotels.length) : '—',
+      icon: '🏨',
+      color: NEO.sky,
+    },
+    {
+      label: selectedDham ? `${activeDhamLabel} rides` : 'Road status',
+      value: selectedDham
+        ? String(filteredTaxis.filter((x) => x.isAvailable).length)
+        : taxis.some((x) => !x.isAvailable)
+          ? 'Watch'
+          : 'OK',
+      icon: selectedDham ? '🚗' : '🌤️',
+      color: NEO.bgAlt,
+    },
   ];
 
-  return (
-    <FlatList
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      ListHeaderComponent={
-        <>
-          {/* Hero Banner */}
-          <View style={styles.heroBanner}>
-            <View style={styles.heroInner}>
-              <Text style={styles.heroGreeting}>Namaste, {user?.name?.split(' ')[0] || 'Pilgrim'} 🙏</Text>
-              <Text style={styles.heroSub}>Your Char Dham journey snapshot</Text>
-            </View>
-            <View style={styles.heroDecor}>
-              <Text style={styles.heroDecorText}>ॐ</Text>
-            </View>
-          </View>
+  const selectDham = (key: DhamKey) => {
+    const d = DHAMS.find((x) => x.key === key);
+    setSelectedDham(key);
+    setSearchQuery(d?.label ?? key);
+  };
 
-          {error ? (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorBannerText}>{error}</Text>
-              <TouchableOpacity style={styles.retryButton} onPress={load}>
-                <Text style={styles.retryButtonText}>Retry</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null}
+  const clearDham = () => {
+    setSelectedDham(null);
+    setSearchQuery('');
+  };
 
-          {/* Summary Cards */}
-          <View style={styles.summaryRow}>
-            {summaryCards.map((card) => (
-              <View key={card.label} style={[styles.summaryCard, { backgroundColor: card.bg }]}>
-                <Text style={styles.summaryIcon}>{card.icon}</Text>
-                <Text style={[styles.summaryValue, { color: card.color }]}>{card.value}</Text>
-                <Text style={styles.summaryLabel}>{card.label}</Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionAccent} />
-            <Text style={styles.sectionTitle}>{t('dashboard.smart')}</Text>
-          </View>
-          <View style={styles.smartGrid}>
-            {[
-              { key: 'it', icon: '🗺️', titleKey: 'nav.itinerary', nav: 'ItineraryPlanner' },
-              { key: 'live', icon: '📡', titleKey: 'nav.live', nav: 'LiveDhamDashboard' },
-              { key: 'maps', icon: '🧭', titleKey: 'nav.maps', nav: 'OfflineMaps' },
-              { key: 'pass', icon: '🎫', titleKey: 'nav.passes', nav: 'DhamPass' },
-              { key: 'sos', icon: '🆘', titleKey: 'SOS', nav: 'SOS' },
-              { key: 'eas', icon: '📱', titleKey: 'nav.eas', nav: 'EasBuildInfo' },
-            ].map((item) => (
-              <TouchableOpacity
-                key={item.key}
-                style={styles.smartTile}
-                onPress={() => navigation.navigate(item.nav)}
-                activeOpacity={touchOpacity}
-              >
-                <Text style={styles.smartTileIcon}>{item.icon}</Text>
-                <Text style={styles.smartTileTitle} numberOfLines={2}>
-                  {item.titleKey.includes('nav.') ? t(item.titleKey) : item.titleKey}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Featured Hotels Header */}
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionAccent} />
-            <Text style={styles.sectionTitle}>Featured hotels</Text>
-          </View>
-
-          {loading && hotels.length === 0 ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator color={colors.primary} />
-            </View>
-          ) : hotels.length === 0 ? (
-            <Text style={styles.emptyText}>No hotels available right now.</Text>
-          ) : null}
-        </>
+  const renderHotelCard = (item: Hotel) => (
+    <TouchableOpacity
+      key={item._id}
+      activeOpacity={touchOpacity}
+      onPress={() =>
+        navigation.navigate('HotelBooking', {
+          hotel: {
+            id: item._id,
+            name: item.name,
+            location: item.location,
+            pricePerNight: item.pricePerNight,
+            availableRooms: item.availableRooms,
+          },
+        })
       }
-      data={hotels.slice(0, 5)}
-      keyExtractor={(item) => item._id}
-      renderItem={({ item }) => (
-        <TouchableOpacity
-          style={styles.card}
-          onPress={() =>
-            navigation.navigate('HotelBooking', {
-              hotel: {
-                id: item._id,
-                name: item.name,
-                location: item.location,
-                pricePerNight: item.pricePerNight,
-                availableRooms: item.availableRooms,
-              },
-            })
-          }
-          activeOpacity={touchOpacity}
-        >
-          <View style={styles.cardAccentBar} />
-          <View style={styles.cardBody}>
-            <Text style={styles.cardTitle}>{item.name}</Text>
-            <Text style={styles.cardSubtitle}>📍 {item.location}</Text>
-            <View style={styles.cardRow}>
+    >
+      <BrutalCard style={styles.listCard} color={NEO.white}>
+        <View style={styles.listCardRow}>
+          <View style={[styles.listIconWrap, { backgroundColor: NEO.mint }]}>
+            <Text style={styles.listEmoji}>🏨</Text>
+          </View>
+          <View style={styles.listBody}>
+            <Text style={styles.listTitle}>{item.name}</Text>
+            <Text style={styles.listSub}>📍 {item.location}</Text>
+            <View style={styles.badgeRow}>
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>⭐ {item.rating.toFixed(1)}</Text>
               </View>
-              <View style={[styles.badge, styles.badgeSaffron]}>
-                <Text style={styles.badgeSaffronText}>₹{item.pricePerNight}/night</Text>
-              </View>
-              <View style={[styles.badge, styles.badgeMuted]}>
-                <Text style={styles.badgeTextMuted}>{item.availableRooms} rooms</Text>
+              <View style={[styles.badge, { backgroundColor: NEO.bgAlt }]}>
+                <Text style={styles.badgeText}>₹{item.pricePerNight}/night</Text>
               </View>
             </View>
           </View>
-        </TouchableOpacity>
-      )}
-      ListFooterComponent={
-        <>
-          <View style={styles.sectionHeaderRow}>
-            <View style={[styles.sectionAccent, styles.sectionAccentSaffron]} />
-            <Text style={styles.sectionTitle}>Taxis around you</Text>
+          <Ionicons name="chevron-forward" size={22} color={NEO.ink} />
+        </View>
+      </BrutalCard>
+    </TouchableOpacity>
+  );
+
+  const renderTaxiCard = (taxi: Taxi) => (
+    <TouchableOpacity
+      key={taxi._id}
+      activeOpacity={touchOpacity}
+      onPress={() =>
+        navigation.navigate('TaxiBooking', {
+          taxi: {
+            id: taxi._id,
+            driverName: taxi.driverName,
+            vehicleType: taxi.vehicleType,
+            vehicleNumber: taxi.vehicleNumber,
+            seats: taxi.seats,
+            rating: taxi.rating,
+            ratePerKm: taxi.ratePerKm,
+            location: taxi.location,
+          },
+        })
+      }
+    >
+      <BrutalCard style={styles.listCard} color={NEO.white}>
+        <View style={styles.listCardRow}>
+          <View style={[styles.listIconWrap, { backgroundColor: NEO.sky }]}>
+            <Text style={styles.listEmoji}>🚗</Text>
           </View>
-
-          {loading && taxis.length === 0 ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator color={colors.primary} />
+          <View style={styles.listBody}>
+            <Text style={styles.listTitle}>{taxi.driverName}</Text>
+            <Text style={styles.listSub}>
+              {taxi.vehicleType} · {taxi.vehicleNumber}
+            </Text>
+            <View style={styles.badgeRow}>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>⭐ {taxi.rating.toFixed(1)}</Text>
+              </View>
+              <View style={[styles.badge, { backgroundColor: NEO.peach }]}>
+                <Text style={styles.badgeText}>₹{taxi.ratePerKm}/km</Text>
+              </View>
             </View>
-          ) : taxis.length === 0 ? (
-            <Text style={styles.emptyText}>No taxis available right now.</Text>
-          ) : null}
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={NEO.ink} />
+        </View>
+      </BrutalCard>
+    </TouchableOpacity>
+  );
 
-          {taxis.slice(0, 5).map((taxi) => (
-            <TouchableOpacity
-              key={taxi._id}
-              style={styles.card}
-              onPress={() =>
-                navigation.navigate('TaxiBooking', {
-                  taxi: {
-                    id: taxi._id,
-                    driverName: taxi.driverName,
-                    vehicleType: taxi.vehicleType,
-                    vehicleNumber: taxi.vehicleNumber,
-                    seats: taxi.seats,
-                    rating: taxi.rating,
-                    ratePerKm: taxi.ratePerKm,
-                    location: taxi.location,
-                  },
-                })
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={[NEO.ink]}
+          tintColor={NEO.ink}
+        />
+      }
+    >
+      <BrutalCard color={NEO.bgAlt} style={styles.heroCard}>
+        <View style={styles.heroRow}>
+          <View style={styles.heroText}>
+            <Text style={styles.heroGreeting}>
+              Namaste, {user?.name?.split(' ')[0] || 'Pilgrim'}!
+            </Text>
+            <Text style={styles.heroSub}>Char Dham · Smart Yatra</Text>
+          </View>
+          <View style={styles.omBadge}>
+            <Text style={styles.omText}>ॐ</Text>
+          </View>
+        </View>
+      </BrutalCard>
+
+      {error ? (
+        <BrutalCard color={NEO.coral} style={styles.errorCard}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={load}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </BrutalCard>
+      ) : null}
+
+      <Text style={styles.sectionLabel}>WHERE ARE YOU HEADED?</Text>
+
+      <BrutalCard style={styles.searchCard}>
+        <View style={styles.searchRow}>
+          <Ionicons name="search" size={24} color={NEO.ink} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Which dham to proceed?"
+            placeholderTextColor={NEO.textHint}
+            value={searchQuery}
+            onChangeText={(text) => {
+              setSearchQuery(text);
+              if (selectedDham) {
+                const match = DHAMS.find(
+                  (d) => d.label.toLowerCase() === text.trim().toLowerCase(),
+                );
+                if (!match) setSelectedDham(null);
               }
+            }}
+            returnKeyType="search"
+            autoCorrect={false}
+          />
+          {searchQuery.length > 0 ? (
+            <TouchableOpacity onPress={clearDham} hitSlop={12}>
+              <Ionicons name="close-circle" size={24} color={NEO.ink} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <View style={styles.dhamGrid}>
+          {(selectedDham ? DHAMS.filter((d) => d.key === selectedDham) : searchSuggestions).map(
+            (d) => {
+              const selected = selectedDham === d.key;
+              return (
+                <TouchableOpacity
+                  key={d.key}
+                  style={[
+                    styles.dhamTile,
+                    { backgroundColor: d.color },
+                    selected && styles.dhamTileSelected,
+                  ]}
+                  onPress={() => selectDham(d.key)}
+                  activeOpacity={touchOpacity}
+                >
+                  <View style={styles.dhamImageWrap}>
+                    <Image
+                      source={DHAM_IMAGES[d.key]}
+                      style={[styles.dhamImage, DHAM_IMAGE_CROP[d.key]]}
+                      resizeMode="cover"
+                    />
+                  </View>
+                  <Text style={styles.dhamLabel}>{d.label}</Text>
+                </TouchableOpacity>
+              );
+            },
+          )}
+        </View>
+
+        {!selectedDham ? (
+          <Text style={styles.dhamHint}>Tap a shrine photo to see stays & taxis</Text>
+        ) : (
+          <TouchableOpacity style={styles.clearBtn} onPress={clearDham}>
+            <Text style={styles.clearBtnText}>✕ Change dham</Text>
+          </TouchableOpacity>
+        )}
+      </BrutalCard>
+
+      {selectedDham ? (
+        <View style={styles.resultsBlock}>
+          {loading ? (
+            <ActivityIndicator color={NEO.ink} style={styles.loader} />
+          ) : (
+            <>
+              <Text style={styles.sectionLabel}>HOTELS · {activeDhamLabel?.toUpperCase()}</Text>
+              {filteredHotels.length === 0 ? (
+                <BrutalCard color={NEO.lavender}>
+                  <Text style={styles.emptyText}>No hotels listed for {activeDhamLabel} yet.</Text>
+                </BrutalCard>
+              ) : (
+                filteredHotels.map(renderHotelCard)
+              )}
+
+              <Text style={[styles.sectionLabel, styles.sectionSpaced]}>
+                TAXIS · {activeDhamLabel?.toUpperCase()}
+              </Text>
+              {filteredTaxis.length === 0 ? (
+                <BrutalCard color={NEO.lavender}>
+                  <Text style={styles.emptyText}>No taxis listed for {activeDhamLabel} yet.</Text>
+                </BrutalCard>
+              ) : (
+                filteredTaxis.map(renderTaxiCard)
+              )}
+            </>
+          )}
+        </View>
+      ) : null}
+
+      <Text style={styles.sectionLabel}>QUICK STATS</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.statsRow}
+      >
+        {quickStats.map((s) => (
+          <BrutalCard key={s.label} style={styles.statCard} color={s.color}>
+            <Text style={styles.statIcon}>{s.icon}</Text>
+            <Text style={styles.statLabel}>{s.label}</Text>
+            <Text style={styles.statValue}>{s.value}</Text>
+          </BrutalCard>
+        ))}
+      </ScrollView>
+
+      <Text style={styles.sectionLabel}>{t('dashboard.smart').toUpperCase()}</Text>
+
+      <View style={styles.featureGrid}>
+        {CORE_FEATURES.map((item) => {
+          const title = t(item.titleKey);
+          return (
+            <TouchableOpacity
+              key={item.key}
+              style={styles.featureBox}
+              onPress={() => navigation.navigate(item.nav)}
               activeOpacity={touchOpacity}
             >
-              <View style={[styles.cardAccentBar, styles.cardAccentBarSaffron]} />
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>{taxi.driverName}</Text>
-                <Text style={styles.cardSubtitle}>
-                  🚗 {taxi.vehicleType} · {taxi.vehicleNumber}
+              <BrutalCard color={item.color} style={styles.featureCardInner} shadowSm>
+                <Ionicons name={item.icon} size={32} color={NEO.ink} />
+                <Text style={styles.featureEmoji}>{item.emoji}</Text>
+                <Text style={styles.featureTitle} numberOfLines={2}>
+                  {title}
                 </Text>
-                <View style={styles.cardRow}>
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>⭐ {taxi.rating.toFixed(1)}</Text>
-                  </View>
-                  <View style={[styles.badge, styles.badgeMuted]}>
-                    <Text style={styles.badgeTextMuted}>{taxi.seats} seats</Text>
-                  </View>
-                  <View style={[styles.badge, styles.badgeSaffron]}>
-                    <Text style={styles.badgeSaffronText}>₹{taxi.ratePerKm}/km</Text>
-                  </View>
-                </View>
-              </View>
+              </BrutalCard>
             </TouchableOpacity>
-          ))}
-        </>
-      }
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
-      }
-    />
+          );
+        })}
+      </View>
+
+      <TouchableOpacity
+        style={styles.sosWrap}
+        onPress={() => navigation.navigate('SOS')}
+        activeOpacity={touchOpacity}
+      >
+        <View style={[styles.sosCard, brutalShadow(6)]}>
+          <View style={styles.sosLeft}>
+            
+            <View>
+              <Text style={styles.sosTitle}>EMERGENCY SOS</Text>
+              <Text style={styles.sosSub}>
+                One-tap help · share location · helpline numbers
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="arrow-forward-circle" size={40} color={NEO.white} />
+        </View>
+      </TouchableOpacity>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { paddingBottom: spacing['3xl'] },
-
-  // Hero Banner
-  heroBanner: {
-    backgroundColor: colors.primaryDark,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing['2xl'],
-    paddingVertical: spacing['2xl'],
-    marginBottom: spacing.lg,
+  container: { flex: 1, backgroundColor: NEO.bg },
+  content: {
+    paddingHorizontal: TOKENS.spacing.lg,
+    paddingTop: TOKENS.spacing.md,
+    paddingBottom: TOKENS.spacing.xxl,
   },
-  heroInner: { flex: 1 },
+  heroCard: { marginBottom: TOKENS.spacing.lg },
+  heroRow: { flexDirection: 'row', alignItems: 'center' },
+  heroText: { flex: 1 },
   heroGreeting: {
-    fontSize: typography['2xl'],
-    fontWeight: typography.extrabold,
-    color: '#FFFFFF',
-    marginBottom: spacing.xs,
+    fontSize: TOKENS.font.xl,
+    fontWeight: '900',
+    color: NEO.ink,
   },
   heroSub: {
-    fontSize: typography.sm,
-    color: 'rgba(255,255,255,0.65)',
+    fontSize: TOKENS.font.sm,
+    fontWeight: '700',
+    color: NEO.textSub,
+    marginTop: 4,
   },
-  heroDecor: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.full,
-    backgroundColor: colors.saffron,
+  omBadge: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: NEO.white,
+    borderWidth: NEO.borderWidth,
+    borderColor: NEO.ink,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: spacing.lg,
+    ...brutalShadow(3),
   },
-  heroDecorText: {
-    fontSize: 26,
-    color: '#fff',
-    fontWeight: typography.bold,
-  },
+  omText: { fontSize: 22, fontWeight: '900', color: NEO.ink },
 
-  // Summary
-  summaryRow: {
+  errorCard: { marginBottom: TOKENS.spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  errorText: { flex: 1, color: NEO.ink, fontSize: TOKENS.font.sm, fontWeight: '700' },
+  retryBtn: {
+    backgroundColor: NEO.ink,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: NEO.ink,
+  },
+  retryText: { color: NEO.white, fontWeight: '800', fontSize: TOKENS.font.sm },
+
+  sectionLabel: {
+    fontSize: TOKENS.font.sm,
+    fontWeight: '900',
+    color: NEO.ink,
+    letterSpacing: 0.8,
+    marginBottom: TOKENS.spacing.sm,
+    marginTop: TOKENS.spacing.md,
+  },
+  sectionSpaced: { marginTop: TOKENS.spacing.lg },
+
+  searchCard: { marginBottom: TOKENS.spacing.sm },
+  searchRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing['2xl'],
-  },
-  summaryCard: {
-    flex: 1,
-    borderRadius: radius.xl,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.sm,
     alignItems: 'center',
-    ...shadows.sm,
+    gap: TOKENS.spacing.sm,
+    marginBottom: TOKENS.spacing.md,
   },
-  summaryIcon: { fontSize: 22, marginBottom: spacing.xs },
-  summaryValue: {
-    fontSize: typography['2xl'],
-    fontWeight: typography.extrabold,
+  searchInput: {
+    flex: 1,
+    fontSize: TOKENS.font.md,
+    fontWeight: '600',
+    color: NEO.ink,
+    paddingVertical: 4,
   },
-  summaryLabel: {
-    fontSize: typography.xs,
-    color: colors.neutral[500],
-    marginTop: spacing.xs,
-    fontWeight: typography.medium,
-  },
-
-  smartGrid: {
+  dhamGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing['2xl'],
+    gap: 10,
+    justifyContent: 'space-between',
   },
-  smartTile: {
-    width: '31%',
-    minWidth: 100,
-    flexGrow: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
+  dhamTile: {
+    width: '48%',
+    borderWidth: NEO.borderWidth,
+    borderColor: NEO.ink,
+    borderRadius: NEO.radius,
+    overflow: 'hidden',
+    ...brutalShadow(4),
   },
-  smartTileIcon: { fontSize: 22, marginBottom: spacing.xs },
-  smartTileTitle: {
-    fontSize: typography.xs,
-    fontWeight: typography.semibold,
-    color: colors.neutral[800],
+  dhamTileSelected: {
+    borderWidth: 4,
+    transform: [{ scale: 0.98 }],
+  },
+  dhamImage: {
+    width: '100%',
+    height: 88,
+    backgroundColor: NEO.lavender,
+  },
+  dhamLabel: {
+    fontSize: TOKENS.font.sm,
+    fontWeight: '900',
+    color: NEO.ink,
+    textAlign: 'center',
+    paddingVertical: 8,
+    backgroundColor: NEO.white,
+    borderTopWidth: NEO.borderWidth,
+    borderTopColor: NEO.ink,
+  },
+  dhamHint: {
+    marginTop: TOKENS.spacing.sm,
+    fontSize: TOKENS.font.xs,
+    fontWeight: '600',
+    color: NEO.textSub,
     textAlign: 'center',
   },
+  clearBtn: {
+    marginTop: TOKENS.spacing.md,
+    alignSelf: 'center',
+    backgroundColor: NEO.ink,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  clearBtnText: { color: NEO.white, fontWeight: '800', fontSize: TOKENS.font.sm },
 
-  // Error
-  errorBanner: {
+  hintCard: { marginBottom: TOKENS.spacing.sm },
+  hintText: { fontSize: TOKENS.font.sm, fontWeight: '700', color: NEO.ink, lineHeight: 20 },
+
+  resultsBlock: { marginBottom: TOKENS.spacing.sm },
+  loader: { marginVertical: TOKENS.spacing.lg },
+  emptyText: { fontSize: TOKENS.font.sm, fontWeight: '700', color: NEO.ink, textAlign: 'center' },
+
+  listCard: { marginBottom: TOKENS.spacing.sm },
+  listCardRow: { flexDirection: 'row', alignItems: 'center', gap: TOKENS.spacing.md },
+  listIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: NEO.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listEmoji: { fontSize: 26 },
+  listBody: { flex: 1 },
+  listTitle: { fontSize: TOKENS.font.md, fontWeight: '800', color: NEO.ink },
+  listSub: { fontSize: TOKENS.font.sm, fontWeight: '600', color: NEO.textSub, marginTop: 2 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  badge: {
+    backgroundColor: NEO.white,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: NEO.ink,
+  },
+  badgeText: { fontSize: 11, fontWeight: '800', color: NEO.ink },
+
+  statsRow: { gap: TOKENS.spacing.sm, paddingBottom: TOKENS.spacing.xs },
+  statCard: { width: 140, marginRight: 4 },
+  statIcon: { fontSize: 24, marginBottom: 4 },
+  statLabel: { fontSize: TOKENS.font.xs, fontWeight: '700', color: NEO.textSub },
+  statValue: { fontSize: TOKENS.font.lg, fontWeight: '900', color: NEO.ink, marginTop: 4 },
+
+  featureGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  featureBox: {
+    width: '48%',
+  },
+  featureCardInner: {
+    minHeight: 120,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  featureEmoji: { fontSize: 28, marginVertical: 4 },
+  featureTitle: {
+    fontSize: TOKENS.font.sm,
+    fontWeight: '900',
+    color: NEO.ink,
+  },
+
+  sosWrap: { marginTop: 12, marginBottom: 8 },
+  sosCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.errorMuted,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    marginHorizontal: spacing.lg,
+    backgroundColor: NEO.coral,
+    borderWidth: NEO.borderWidth,
+    borderColor: NEO.ink,
+    borderRadius: NEO.radius,
+    padding: TOKENS.spacing.lg,
+    minHeight: 100,
   },
-  errorBannerText: { flex: 1, color: colors.error, fontSize: typography.sm },
-  retryButton: {
-    backgroundColor: colors.error,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
+  sosLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 },
+  sosEmoji: { fontSize: 44 },
+  sosTitle: {
+    fontSize: TOKENS.font.lg,
+    fontWeight: '900',
+    color: NEO.white,
+    letterSpacing: 0.5,
   },
-  retryButtonText: { color: colors.surface, fontSize: typography.sm, fontWeight: typography.semibold },
-
-  // Section headers
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.lg,
+  sosSub: {
+    fontSize: TOKENS.font.xs,
+    fontWeight: '700',
+    color: NEO.white,
+    marginTop: 4,
+    opacity: 0.95,
+    maxWidth: 220,
   },
-  sectionAccent: { width: 4, height: 20, borderRadius: radius.full, backgroundColor: colors.primary },
-  sectionAccentSaffron: { backgroundColor: colors.saffron },
-  sectionTitle: {
-    fontSize: typography.lg,
-    fontWeight: typography.bold,
-    color: colors.neutral[900],
-  },
-
-  loadingRow: { paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
-  emptyText: { fontSize: typography.sm, color: colors.neutral[500], marginBottom: spacing.sm, paddingHorizontal: spacing.lg },
-
-  // Cards
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    marginBottom: spacing.md,
-    marginHorizontal: spacing.lg,
-    flexDirection: 'row',
-    overflow: 'hidden',
-    ...shadows.md,
-  },
-  cardAccentBar: { width: 4, backgroundColor: colors.primary },
-  cardAccentBarSaffron: { backgroundColor: colors.saffron },
-  cardBody: { flex: 1, padding: spacing.lg },
-  cardTitle: {
-    fontSize: typography.base,
-    fontWeight: typography.bold,
-    color: colors.neutral[900],
-  },
-  cardSubtitle: {
-    fontSize: typography.sm,
-    color: colors.neutral[500],
-    marginTop: spacing.xs,
-  },
-  cardRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  badge: {
-    backgroundColor: colors.primarySubtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.full,
-  },
-  badgeSaffron: { backgroundColor: colors.saffronMuted },
-  badgeMuted: { backgroundColor: colors.neutral[100] },
-  badgeText: { fontSize: typography.xs, color: colors.primary, fontWeight: typography.semibold },
-  badgeSaffronText: { fontSize: typography.xs, color: colors.saffron, fontWeight: typography.semibold },
-  badgeTextMuted: { fontSize: typography.xs, color: colors.neutral[600], fontWeight: typography.medium },
 });

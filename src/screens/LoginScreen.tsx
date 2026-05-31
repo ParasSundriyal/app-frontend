@@ -58,81 +58,84 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Hero Section */}
-          <View style={styles.hero}>
-            <View style={styles.heroBg} />
-            <View style={styles.logoRing}>
-              <View style={styles.logoCircle}>
+          <View style={styles.authPanel}>
+            <View style={styles.hero}>
+              <View style={styles.topChip}>
+                <Text style={styles.topChipText}>Sign In</Text>
+              </View>
+              <View style={styles.logoBadge}>
                 <Text style={styles.logoText}>ॐ</Text>
               </View>
-            </View>
-            <Text style={styles.appName}>Char Dham Yatra</Text>
-            <Text style={styles.title}>Welcome back</Text>
-            <Text style={styles.subtitle}>
-              Sign in to continue your sacred journey ⛰️
-            </Text>
-          </View>
-
-          {/* Form Card */}
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>Sign in to your account</Text>
-
-            <Text style={styles.label}>Email address</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              placeholderTextColor={colors.neutral[400]}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={[styles.input, focusedField === 'email' && styles.inputFocused]}
-              editable={!submitting}
-              onFocus={() => setFocusedField('email')}
-              onBlur={() => setFocusedField(null)}
-            />
-
-            <Text style={[styles.label, styles.labelSpaced]}>Password</Text>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="••••••••"
-              placeholderTextColor={colors.neutral[400]}
-              secureTextEntry
-              style={[styles.input, focusedField === 'password' && styles.inputFocused]}
-              editable={!submitting}
-              onFocus={() => setFocusedField('password')}
-              onBlur={() => setFocusedField(null)}
-            />
-
-            <TouchableOpacity
-              style={[styles.button, submitting && styles.buttonDisabled]}
-              onPress={handleLogin}
-              disabled={submitting}
-              activeOpacity={touchOpacity}
-            >
-              {submitting ? (
-                <ActivityIndicator color={colors.surface} size="small" />
-              ) : (
-                <Text style={styles.buttonText}>Sign in →</Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OR</Text>
-              <View style={styles.dividerLine} />
+              <Text style={styles.appName}>Char Dham Yatra</Text>
+              <Text style={styles.title}>Sign In</Text>
+              <Text style={styles.subtitle}>Continue your journey with live updates and planning tools.</Text>
+              <View style={styles.heroDots}>
+                <View style={[styles.heroDot, styles.heroDotActive]} />
+                <View style={styles.heroDot} />
+                <View style={styles.heroDot} />
+              </View>
             </View>
 
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>New to Char Dham Yatra? </Text>
+            <View style={styles.card}>
+              <Text style={styles.sectionLabel}>Welcome back</Text>
+
+              <Text style={styles.label}>Email address</Text>
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="you@example.com"
+                placeholderTextColor={colors.neutral[400]}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={[styles.input, focusedField === 'email' && styles.inputFocused]}
+                editable={!submitting}
+                onFocus={() => setFocusedField('email')}
+                onBlur={() => setFocusedField(null)}
+              />
+
+              <Text style={[styles.label, styles.labelSpaced]}>Password</Text>
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="••••••••"
+                placeholderTextColor={colors.neutral[400]}
+                secureTextEntry
+                style={[styles.input, focusedField === 'password' && styles.inputFocused]}
+                editable={!submitting}
+                onFocus={() => setFocusedField('password')}
+                onBlur={() => setFocusedField(null)}
+              />
+
               <TouchableOpacity
-                onPress={() => navigation.navigate('Register')}
+                style={[styles.button, submitting && styles.buttonDisabled]}
+                onPress={handleLogin}
                 disabled={submitting}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                activeOpacity={touchOpacity}
               >
-                <Text style={styles.footerLink}>Create account</Text>
+                {submitting ? (
+                  <ActivityIndicator color={colors.neutral[900]} size="small" />
+                ) : (
+                  <Text style={styles.buttonText}>Sign In</Text>
+                )}
               </TouchableOpacity>
+
+              <View style={styles.divider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>OR</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <View style={styles.footer}>
+                <Text style={styles.footerText}>New here? </Text>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('Register')}
+                  disabled={submitting}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                >
+                  <Text style={styles.footerLink}>Create New Account</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         </ScrollView>
@@ -142,81 +145,94 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.primaryDark },
-  container: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: '#F4F5F2' },
+  container: { flex: 1, backgroundColor: '#F4F5F2' },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: spacing['4xl'],
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing['2xl'],
   },
-
-  // Hero
+  authPanel: {
+    borderRadius: radius['3xl'],
+    backgroundColor: '#F4D33D',
+    padding: spacing.md,
+  },
   hero: {
     alignItems: 'center',
-    paddingTop: spacing['3xl'],
-    paddingBottom: spacing['4xl'],
-    backgroundColor: colors.primaryDark,
-    borderBottomLeftRadius: radius['3xl'],
-    borderBottomRightRadius: radius['3xl'],
-    marginBottom: -spacing['2xl'],
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
   },
-  heroBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.1 },
-  logoRing: {
-    width: 100,
-    height: 100,
+  topChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderRadius: radius.full,
-    borderWidth: 2.5,
-    borderColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    marginBottom: spacing.md,
+  },
+  topChipText: {
+    fontSize: typography.xs,
+    color: '#2A2A25',
+    fontWeight: typography.bold,
+    letterSpacing: 0.4,
+  },
+  logoBadge: {
+    width: 70,
+    height: 70,
+    borderRadius: radius.full,
+    backgroundColor: '#1B4D3E',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.lg,
-    ...shadows.lg,
+    marginBottom: spacing.md,
   },
-  logoCircle: {
-    width: 84,
-    height: 84,
-    borderRadius: radius.full,
-    backgroundColor: colors.saffron,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  logoText: { fontSize: 38, color: '#fff', fontWeight: typography.extrabold },
+  logoText: { fontSize: 32, color: '#FFFFFF', fontWeight: typography.extrabold },
   appName: {
     fontSize: typography.sm,
-    color: 'rgba(255,255,255,0.65)',
-    fontWeight: typography.medium,
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    marginBottom: spacing.sm,
+    color: '#2C2C28',
+    fontWeight: typography.semibold,
+    marginBottom: spacing.xs,
   },
   title: {
-    fontSize: typography['3xl'],
+    fontSize: typography['2xl'],
     fontWeight: typography.extrabold,
-    color: '#FFFFFF',
-    letterSpacing: -0.5,
+    color: '#1A1A18',
     marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: typography.base,
-    color: 'rgba(255,255,255,0.75)',
+    fontSize: typography.sm,
+    color: '#474741',
     textAlign: 'center',
-    paddingHorizontal: spacing['2xl'],
+    paddingHorizontal: spacing.xl,
   },
-
-  // Card
+  heroDots: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.md,
+  },
+  heroDot: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(27,77,62,0.3)',
+  },
+  heroDotActive: {
+    width: 14,
+    backgroundColor: '#1B4D3E',
+  },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius['3xl'],
+    backgroundColor: '#FDFDFB',
+    borderRadius: radius.xl,
     padding: spacing['2xl'],
-    marginHorizontal: spacing.lg,
-    marginTop: 0,
-    paddingTop: spacing['3xl'],
-    ...shadows.xl,
+    borderWidth: 1,
+    borderColor: '#E6E6DF',
+    ...shadows.md,
   },
   sectionLabel: {
-    fontSize: typography.base,
+    fontSize: typography.lg,
     fontWeight: typography.bold,
-    color: colors.neutral[900],
-    marginBottom: spacing['2xl'],
+    color: '#1A1A18',
+    marginBottom: spacing.xl,
     textAlign: 'center',
   },
   label: {
@@ -228,35 +244,35 @@ const styles = StyleSheet.create({
   labelSpaced: { marginTop: spacing.lg },
   input: {
     width: '100%',
-    height: 52,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#E5E4DD',
+    borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     fontSize: typography.base,
     color: colors.neutral[900],
-    backgroundColor: colors.neutral[50],
+    backgroundColor: '#FFFFFF',
   },
   inputFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySubtle,
+    borderColor: '#D0AF1E',
+    backgroundColor: '#FFFDF5',
   },
   button: {
     width: '100%',
-    height: 54,
-    backgroundColor: colors.primary,
-    borderRadius: radius.xl,
+    height: 50,
+    backgroundColor: '#F4D33D',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: '#D9B826',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: spacing['2xl'],
-    ...shadows.md,
+    marginTop: spacing.xl,
   },
   buttonDisabled: { opacity: 0.7 },
   buttonText: {
-    color: colors.surface,
+    color: '#1D1D19',
     fontSize: typography.base,
     fontWeight: typography.bold,
-    letterSpacing: 0.5,
   },
   divider: {
     flexDirection: 'row',
@@ -264,7 +280,7 @@ const styles = StyleSheet.create({
     marginVertical: spacing['2xl'],
     gap: spacing.md,
   },
-  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerLine: { flex: 1, height: 1, backgroundColor: '#E6E6DF' },
   dividerText: { fontSize: typography.xs, color: colors.neutral[400], fontWeight: typography.semibold },
   footer: {
     flexDirection: 'row',
@@ -272,6 +288,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
   },
-  footerText: { fontSize: typography.base, color: colors.neutral[500] },
-  footerLink: { fontSize: typography.base, fontWeight: typography.bold, color: colors.saffron },
+  footerText: { fontSize: typography.sm, color: '#696963' },
+  footerLink: { fontSize: typography.sm, fontWeight: typography.bold, color: '#1B4D3E' },
 });

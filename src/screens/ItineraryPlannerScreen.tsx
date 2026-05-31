@@ -1,1 +1,1 @@
-export { ItineraryFormScreen as ItineraryPlannerScreen } from './Itinerary/ItineraryForm';
+export { ItineraryHubScreen as ItineraryPlannerScreen } from './Itinerary/ItineraryHubScreen';

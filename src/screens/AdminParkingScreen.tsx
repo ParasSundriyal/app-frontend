@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -9,8 +9,20 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { api } from '../api/client';
-import { colors, radius, shadows, spacing, typography } from '../theme';
+
+function extractBookingIdFromQR(data: string): string {
+  const trimmed = data.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed.bookingId) return String(parsed.bookingId);
+  } catch {
+    // not JSON
+  }
+  return trimmed;
+}
 
 interface ParkingArea {
   _id: string;
@@ -67,6 +79,12 @@ export const AdminParkingScreen: React.FC = () => {
 
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+
+  const [scanModal, setScanModal] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [scanResult, setScanResult] = useState<string | null>(null);
+  const [permission, requestPermission] = useCameraPermissions();
+  const scanLockRef = useRef(false);
 
   const fetchAreas = async () => {
     setLoading(true);
@@ -237,6 +255,54 @@ export const AdminParkingScreen: React.FC = () => {
     }
   };
 
+  const performEntryScan = async (bookingId: string) => {
+    if (!bookingId.trim() || scanning) return;
+    setScanning(true);
+    setScanResult(null);
+    setMsg(null);
+    try {
+      const res = await api.parking.scanBooking(bookingId.trim());
+      if (res.success) {
+        const p = res.booking?.parking;
+        const area =
+          typeof p?.areaId === 'object' && p.areaId?.name ? p.areaId.name : 'Parking';
+        setScanResult(
+          `✓ ${area} · Slot ${p?.slotNumber || '—'} · ${p?.vehicleNumber || ''} — timer started`,
+        );
+        setMsg({ type: 'success', text: res.message || 'Pass scanned at entry' });
+        setScanModal(false);
+      } else {
+        setMsg({ type: 'error', text: res.message || 'Scan failed' });
+      }
+    } catch (e: any) {
+      setMsg({ type: 'error', text: e?.message || 'Failed to scan pass' });
+    } finally {
+      setScanning(false);
+      scanLockRef.current = false;
+    }
+  };
+
+  const openScanModal = async () => {
+    scanLockRef.current = false;
+    setScanResult(null);
+    if (!permission?.granted) {
+      const r = await requestPermission();
+      if (!r.granted) {
+        setMsg({ type: 'error', text: 'Camera permission is required to scan passes' });
+        return;
+      }
+    }
+    setScanModal(true);
+  };
+
+  const handleBarcodeScanned = ({ data }: { data: string }) => {
+    if (scanLockRef.current || scanning) return;
+    const bookingId = extractBookingIdFromQR(data);
+    if (!bookingId) return;
+    scanLockRef.current = true;
+    void performEntryScan(bookingId);
+  };
+
   const deleteItem = async () => {
     if (!deleteConfirm) return;
     setSaving(true);
@@ -281,9 +347,20 @@ export const AdminParkingScreen: React.FC = () => {
         </View>
       ) : null}
 
-      <TouchableOpacity style={styles.addAreaBtn} onPress={openCreateArea}>
-        <Text style={styles.addAreaBtnText}>+ Add parking area</Text>
-      </TouchableOpacity>
+      <View style={styles.topActions}>
+        <TouchableOpacity style={styles.scanBtn} onPress={openScanModal}>
+          <Text style={styles.scanBtnText}>Scan entry QR</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.addAreaBtn} onPress={openCreateArea}>
+          <Text style={styles.addAreaBtnText}>+ Add area</Text>
+        </TouchableOpacity>
+      </View>
+
+      {scanResult ? (
+        <View style={styles.scanResultBanner}>
+          <Text style={styles.scanResultText}>{scanResult}</Text>
+        </View>
+      ) : null}
 
       {loading ? (
         <ActivityIndicator style={styles.loader} />
@@ -447,6 +524,43 @@ export const AdminParkingScreen: React.FC = () => {
         </View>
       </Modal>
 
+      <Modal visible={scanModal} animationType="slide" onRequestClose={() => setScanModal(false)}>
+        <View style={styles.cameraContainer}>
+          <View style={styles.cameraHeader}>
+            <Text style={styles.cameraTitle}>Scan parking pass at entry</Text>
+            <TouchableOpacity onPress={() => setScanModal(false)}>
+              <Text style={styles.cameraClose}>Close</Text>
+            </TouchableOpacity>
+          </View>
+          {permission?.granted ? (
+            <CameraView
+              style={styles.camera}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={scanModal && !scanning ? handleBarcodeScanned : undefined}
+            >
+              <View style={styles.cameraOverlay}>
+                <View style={styles.scanFrame} />
+                <Text style={styles.scanHint}>Point at pilgrim&apos;s parking QR code</Text>
+              </View>
+            </CameraView>
+          ) : (
+            <View style={styles.cameraPlaceholder}>
+              <Text style={styles.cameraPlaceholderText}>Camera permission required</Text>
+              <TouchableOpacity style={styles.primaryBtn} onPress={() => requestPermission?.()}>
+                <Text style={styles.primaryBtnText}>Grant permission</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          {scanning ? (
+            <View style={styles.scanningOverlay}>
+              <ActivityIndicator color="#fff" size="large" />
+              <Text style={styles.scanningText}>Processing scan…</Text>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+
       {/* Delete confirm */}
       <Modal visible={!!deleteConfirm} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
@@ -475,8 +589,64 @@ const styles = StyleSheet.create({
   bannerSuccess: { backgroundColor: '#D1FAE5' },
   bannerText: { flex: 1, fontSize: 13 },
   bannerDismiss: { fontSize: 13, color: '#1D4ED8', fontWeight: '600' },
-  addAreaBtn: { margin: 16, marginBottom: 0, padding: 14, backgroundColor: '#1D4ED8', borderRadius: 12, alignItems: 'center' },
+  topActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 0,
+  },
+  scanBtn: {
+    flex: 1,
+    padding: 14,
+    backgroundColor: '#166534',
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  scanBtnText: { color: '#fff', fontWeight: '700' },
+  addAreaBtn: { flex: 1, padding: 14, backgroundColor: '#1D4ED8', borderRadius: 12, alignItems: 'center' },
   addAreaBtnText: { color: '#fff', fontWeight: '600' },
+  scanResultBanner: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    padding: 12,
+    backgroundColor: '#D1FAE5',
+    borderRadius: 10,
+  },
+  scanResultText: { color: '#166534', fontWeight: '600', fontSize: 13 },
+  cameraContainer: { flex: 1, backgroundColor: '#000' },
+  cameraHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 48,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: '#111',
+  },
+  cameraTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  cameraClose: { color: '#93C5FD', fontSize: 15, fontWeight: '600' },
+  camera: { flex: 1 },
+  cameraOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  scanFrame: {
+    width: 220,
+    height: 220,
+    borderWidth: 2,
+    borderColor: '#F4D33D',
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+  },
+  scanHint: { color: '#fff', marginTop: 24, fontSize: 14, textAlign: 'center', paddingHorizontal: 24 },
+  cameraPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  cameraPlaceholderText: { color: '#fff', marginBottom: 16 },
+  scanningOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  scanningText: { color: '#fff', fontSize: 15 },
   scroll: { flex: 1 },
   scrollContent: { padding: 16, paddingBottom: 32 },
   sectionTitle: { fontSize: 18, fontWeight: '600', color: '#1F3A5F', marginTop: 16, marginBottom: 8 },

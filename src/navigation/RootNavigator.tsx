@@ -1,17 +1,33 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { colors } from '../theme';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { TOKENS } from '../theme/tokens';
+import { NEO, brutalShadow } from '../theme/neoBrutal';
+
+const neoHeader = {
+  backgroundColor: NEO.bg,
+  headerTintColor: NEO.ink,
+  headerTitleStyle: {
+    fontWeight: '900' as const,
+    fontSize: 17,
+    color: NEO.ink,
+  },
+  headerShadowVisible: false,
+  headerStyle: {
+    backgroundColor: NEO.bg,
+    borderBottomWidth: NEO.borderWidth,
+    borderBottomColor: NEO.ink,
+  },
+};
 import { useAuth } from '../context/AuthContext';
 import { LoadingScreen } from '../screens/LoadingScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
-import { BookingsScreen } from '../screens/BookingsScreen';
-import { ProfileScreen } from '../screens/ProfileScreen';
+import { ProfileStackNavigator } from './ProfileStackNavigator';
 import { ParkingScreen } from '../screens/ParkingScreen';
 import { HourlyPassBookingScreen } from '../screens/HourlyPassBookingScreen';
 import { GroupPortalScreen } from '../screens/GroupPortalScreen';
@@ -24,9 +40,8 @@ import { ChatbotScreen } from '../screens/ChatbotScreen';
 import { ItineraryPlannerScreen } from '../screens/ItineraryPlannerScreen';
 import { ItineraryResultScreen } from '../screens/Itinerary/ItineraryResult';
 import { LiveDhamDashboardScreen } from '../screens/LiveDhamDashboardScreen';
-import { MapScreen } from '../screens/Maps/MapScreen';
+import MapScreen from '../screens/Maps/MapScreen';
 import { MapDownloadScreen } from '../screens/Maps/MapDownloadScreen';
-import { EasBuildInfoScreen } from '../screens/EasBuildInfoScreen';
 import { DhamPassScreen } from '../screens/DhamPassScreen';
 import { RegistrationWizardScreen } from '../screens/RegistrationWizardScreen';
 import { SOSScreen } from '../screens/SOSScreen';
@@ -52,7 +67,7 @@ type RootStackParamList = {
       }
     | undefined;
   MapDownload: undefined;
-  EasBuildInfo: undefined;
+  
   DhamPass: undefined;
   RegistrationWizard: undefined;
   SOS: undefined;
@@ -75,7 +90,6 @@ type MainTabParamList = {
   Passes: undefined;
   Group: undefined;
   Chatbot: undefined;
-  Bookings: undefined;
   Profile: undefined;
   Admin: undefined;
 };
@@ -126,28 +140,48 @@ const MainTabs = () => {
           Passes: ['timer', 'timer-outline'],
           Group: ['people', 'people-outline'],
           Chatbot: ['chatbubble-ellipses', 'chatbubble-ellipses-outline'],
-          Bookings: ['calendar', 'calendar-outline'],
           Profile: ['person-circle', 'person-circle-outline'],
           Admin: ['settings', 'settings-outline'],
+        };
+        const labelMap: Record<string, string> = {
+          Dashboard: 'Home',
+          Parking: 'Parking',
+          Passes: 'Hourly Pass',
+          Group: 'Group',
+          Chatbot: 'YatraBuddy',
+          Profile: 'Profile',
+          Admin: 'Admin',
         };
 
         return {
           headerShown: true,
-          headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.primaryDark,
-          headerTitleStyle: { fontWeight: '700' as const, fontSize: 17, color: colors.neutral[900] },
-          headerShadowVisible: false,
+          ...neoHeader,
           tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-            borderTopWidth: 1,
+            backgroundColor: NEO.white,
+            borderTopColor: NEO.ink,
+            borderTopWidth: NEO.borderWidth,
             paddingTop: Platform.OS === 'ios' ? 10 : 6,
             paddingBottom: Platform.OS === 'ios' ? 0 : 4,
             height: Platform.OS === 'ios' ? 90 : 68,
           },
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.neutral[400],
-          tabBarLabelStyle: { fontSize: 10, fontWeight: '600' as const, marginTop: 2 },
+          tabBarActiveTintColor: NEO.ink,
+          tabBarInactiveTintColor: NEO.textHint,
+          tabBarLabel: ({ focused, color }) => (
+            <View style={{ alignItems: 'center' }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', color }}>
+                {labelMap[route.name] || route.name}
+              </Text>
+              <View
+                style={{
+                  width: 4,
+                  height: 4,
+                  borderRadius: 4,
+                  marginTop: 2,
+                  backgroundColor: focused ? NEO.ink : 'transparent',
+                }}
+              />
+            </View>
+          ),
           tabBarIcon: ({ color, size, focused }) => {
             const [filledIcon, outlineIcon] = iconMap[route.name] ?? ['home', 'home-outline'];
             return <Ionicons name={focused ? filledIcon : outlineIcon} size={focused ? size + 1 : size} color={color} />;
@@ -158,12 +192,12 @@ const MainTabs = () => {
       <Tab.Screen
         name="Dashboard"
         component={DashboardScreen}
-        options={{ title: 'Dashboard' }}
+        options={{ title: 'Dham connect' }}
       />
       <Tab.Screen
         name="Parking"
         component={ParkingScreen}
-        options={{ title: 'Parking' }}
+        options={{ title: 'Parking', headerShown: false }}
       />
       <Tab.Screen
         name="Passes"
@@ -188,14 +222,9 @@ const MainTabs = () => {
         />
       )}
       <Tab.Screen
-        name="Bookings"
-        component={BookingsScreen}
-        options={{ title: 'My Bookings' }}
-      />
-      <Tab.Screen
         name="Profile"
-        component={ProfileScreen}
-        options={{ title: 'Profile' }}
+        component={ProfileStackNavigator}
+        options={{ title: 'Profile', headerShown: false }}
       />
     </Tab.Navigator>
   );
@@ -217,14 +246,7 @@ export const RootNavigator = () => {
             <RootStack.Screen
               name="HotelBooking"
               component={HotelBookingScreen}
-              options={{
-                headerShown: true,
-                title: 'Book Hotel',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
-              }}
+              options={{ headerShown: true, title: 'Book Hotel', ...neoHeader }}
             />
             <RootStack.Screen
               name="TaxiBooking"
@@ -232,10 +254,7 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'Book Taxi',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
             <RootStack.Screen
@@ -244,10 +263,7 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'Itinerary planner',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
             <RootStack.Screen
@@ -256,10 +272,7 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'Your itinerary',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
             <RootStack.Screen
@@ -268,10 +281,7 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'Live Dham',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
             <RootStack.Screen
@@ -280,10 +290,7 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'Offline maps',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
             <RootStack.Screen
@@ -292,34 +299,17 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'Download map',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
-            <RootStack.Screen
-              name="EasBuildInfo"
-              component={EasBuildInfoScreen}
-              options={{
-                headerShown: true,
-                title: 'EAS dev build',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
-              }}
-            />
+
             <RootStack.Screen
               name="DhamPass"
               component={DhamPassScreen}
               options={{
                 headerShown: true,
                 title: 'Dham passes',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
             <RootStack.Screen
@@ -328,10 +318,7 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'Registration',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
             <RootStack.Screen
@@ -340,10 +327,7 @@ export const RootNavigator = () => {
               options={{
                 headerShown: true,
                 title: 'SOS',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.primaryDark,
-                headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
-                headerShadowVisible: false,
+                ...neoHeader,
               }}
             />
           </>

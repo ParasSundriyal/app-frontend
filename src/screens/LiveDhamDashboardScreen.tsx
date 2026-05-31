@@ -8,16 +8,19 @@ import {
   View,
 } from 'react-native';
 import { api } from '../api/client';
-import { colors, radius, spacing, typography } from '../theme';
+import { TOKENS } from '../theme/tokens';
 
 type Card = {
   dham: string;
   crowd: { level: string; pct: number; color: string };
   passesToday: number;
+  passQuota?: number;
+  passUtilizationPct?: number;
   temperatureC: number | null;
   weatherSource: string;
   waitTimeMins: number;
   roadStatus: string;
+  dataSource?: string;
 };
 
 export const LiveDhamDashboardScreen: React.FC = () => {
@@ -52,16 +55,22 @@ export const LiveDhamDashboardScreen: React.FC = () => {
       style={styles.container}
       contentContainerStyle={styles.content}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />
+        <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={TOKENS.colors.teal} />
       }
     >
-      <Text style={styles.title}>Live Dham dashboard</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Live Dashboard</Text>
+        <View style={styles.livePill}>
+          <View style={styles.liveDot} />
+          <Text style={styles.liveText}>Live</Text>
+        </View>
+      </View>
       <Text style={styles.sub}>Auto-refresh every 60s · Pull to refresh</Text>
       {lastUpdated ? (
         <Text style={styles.updated}>Last updated: {new Date(lastUpdated).toLocaleString()}</Text>
       ) : null}
 
-      {loading && !cards.length ? <ActivityIndicator style={{ marginTop: spacing.lg }} color={colors.primary} /> : null}
+      {loading && !cards.length ? <ActivityIndicator style={{ marginTop: TOKENS.spacing.lg }} color={TOKENS.colors.teal} /> : null}
       {error ? <Text style={styles.err}>{error}</Text> : null}
 
       {cards.map((c) => (
@@ -76,7 +85,11 @@ export const LiveDhamDashboardScreen: React.FC = () => {
           </View>
           <Text style={styles.stat}>⏱ Wait ~{c.waitTimeMins} min</Text>
           <Text style={styles.stat}>🛣 Road: {c.roadStatus}</Text>
-          <Text style={styles.stat}>📋 Passes today (proxy): {c.passesToday}</Text>
+          <Text style={styles.stat}>
+            📋 Passes today: {c.passesToday}
+            {c.passQuota != null ? ` / ${c.passQuota}` : ''}
+            {c.passUtilizationPct != null ? ` (${c.passUtilizationPct}% quota)` : ''}
+          </Text>
         </View>
       ))}
     </ScrollView>
@@ -84,24 +97,36 @@ export const LiveDhamDashboardScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing['3xl'] },
-  title: { fontSize: typography['2xl'], fontWeight: '700', color: colors.neutral[900] },
-  sub: { fontSize: typography.sm, color: colors.neutral[500], marginBottom: spacing.xs },
-  updated: { fontSize: typography.xs, color: colors.neutral[400], marginBottom: spacing.lg },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+  container: { flex: 1, backgroundColor: TOKENS.colors.bg },
+  content: { padding: TOKENS.spacing.lg, paddingBottom: TOKENS.spacing.xxl },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  title: { fontSize: TOKENS.font.xl, fontWeight: '600', color: TOKENS.colors.text },
+  livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: TOKENS.colors.tealLight,
+    borderRadius: TOKENS.radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  dhamName: { fontSize: typography.lg, fontWeight: '700', marginBottom: spacing.sm },
-  barTrack: { height: 8, backgroundColor: colors.neutral[100], borderRadius: 4, overflow: 'hidden', marginBottom: spacing.sm },
+  liveDot: { width: 8, height: 8, borderRadius: 8, backgroundColor: TOKENS.colors.success },
+  liveText: { color: TOKENS.colors.forest, fontSize: TOKENS.font.xs, fontWeight: '600' },
+  sub: { fontSize: TOKENS.font.sm, color: TOKENS.colors.textSub, marginBottom: TOKENS.spacing.xs },
+  updated: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textHint, marginBottom: TOKENS.spacing.lg },
+  card: {
+    backgroundColor: TOKENS.colors.card,
+    borderRadius: 18,
+    padding: TOKENS.spacing.lg,
+    marginBottom: TOKENS.spacing.md,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.borderMid,
+  },
+  dhamName: { fontSize: TOKENS.font.lg, fontWeight: '600', marginBottom: TOKENS.spacing.sm, color: TOKENS.colors.text },
+  barTrack: { height: 4, backgroundColor: TOKENS.colors.borderMid, borderRadius: 2, overflow: 'hidden', marginBottom: TOKENS.spacing.sm },
   barFill: { height: '100%' },
-  crowdLabel: { fontSize: typography.sm, color: colors.neutral[600], marginBottom: spacing.sm },
+  crowdLabel: { fontSize: TOKENS.font.sm, color: TOKENS.colors.textSub, marginBottom: TOKENS.spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap' },
-  stat: { fontSize: typography.sm, color: colors.neutral[700], marginBottom: spacing.xs },
-  err: { color: colors.error, marginBottom: spacing.md },
+  stat: { fontSize: TOKENS.font.sm, color: TOKENS.colors.text, marginBottom: TOKENS.spacing.xs },
+  err: { color: TOKENS.colors.danger, marginBottom: TOKENS.spacing.md },
 });

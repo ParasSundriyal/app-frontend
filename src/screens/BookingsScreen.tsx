@@ -9,6 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../api/client';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 
@@ -69,6 +72,7 @@ interface HourlyPass {
 }
 
 export const BookingsScreen: React.FC = () => {
+  const navigation = useNavigation();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +115,19 @@ export const BookingsScreen: React.FC = () => {
       ListHeaderComponent={
         <>
           <View style={styles.pageHeader}>
+            <SafeAreaView edges={['top']} style={styles.headerTop}>
+              {navigation.canGoBack() ? (
+                <TouchableOpacity
+                  style={styles.backBtn}
+                  onPress={() => navigation.goBack()}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                >
+                  <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.backBtnPlaceholder} />
+              )}
+            </SafeAreaView>
             <Text style={styles.title}>My Bookings</Text>
             <Text style={styles.subtitle}>All your reservations in one place</Text>
           </View>
@@ -252,12 +269,21 @@ const styles = StyleSheet.create({
   pageHeader: {
     backgroundColor: colors.primaryDark,
     paddingHorizontal: spacing['2xl'],
-    paddingTop: spacing['2xl'],
     paddingBottom: spacing['3xl'],
     marginBottom: spacing.lg,
     borderBottomLeftRadius: radius['2xl'],
     borderBottomRightRadius: radius['2xl'],
   },
+  headerTop: { marginBottom: spacing.sm },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backBtnPlaceholder: { width: 40, height: 40 },
   title: {
     fontSize: typography['2xl'],
     fontWeight: typography.extrabold,

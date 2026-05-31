@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import type { ChatbotApiResponse } from '../chatbot/types/dhamSarthi';
 
 const STORAGE_KEY = 'char-dham-user';
 
@@ -17,13 +18,21 @@ function getExpoHostIp(): string | null {
   return null;
 }
 
+function normalizeApiBase(url: string): string {
+  let base = url.trim().replace(/\/+$/, '');
+  if (!base.endsWith('/api')) {
+    base = `${base}/api`;
+  }
+  return base;
+}
+
 function buildApiBaseUrl(): string {
   const configuredUrl =
     process.env.EXPO_PUBLIC_API_URL ||
-    (Constants.expoConfig?.extra as any)?.apiBaseUrl;
+    (Constants.expoConfig?.extra as { apiBaseUrl?: string })?.apiBaseUrl;
 
   if (configuredUrl) {
-    return configuredUrl.replace(/\/+$/, '');
+    return normalizeApiBase(configuredUrl);
   }
 
   const hostIp = getExpoHostIp();
@@ -31,11 +40,14 @@ function buildApiBaseUrl(): string {
     return `http://${hostIp}:5000/api`;
   }
 
-  // Safe fallback for Android emulator.
   return 'http://10.0.2.2:5000/api';
 }
 
 const API_BASE_URL = buildApiBaseUrl();
+
+if (__DEV__) {
+  console.log('[API] base URL:', API_BASE_URL);
+}
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -87,10 +99,21 @@ async function apiRequest(
     (headers as any).Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch (e: any) {
+    const hint =
+      API_BASE_URL.includes('192.168.') || API_BASE_URL.startsWith('http://')
+        ? ' Use the same Wi‑Fi as your PC, start the backend (npm run dev), and rebuild the app if you changed the API URL.'
+        : '';
+    throw new Error(
+      `Cannot reach server at ${API_BASE_URL}.${hint} (${e?.message || 'network error'})`,
+    );
+  }
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({
@@ -203,6 +226,19 @@ export const api = {
       const res = await apiRequest('/parking/book', {
         method: 'POST',
         body: JSON.stringify(data),
+      });
+      return res.json();
+    },
+
+    async myBookings() {
+      const res = await apiRequest('/parking/my-bookings');
+      return res.json();
+    },
+
+    /** Admin scans pilgrim QR at parking entry */
+    async scanBooking(bookingId: string) {
+      const res = await apiRequest(`/parking/scan/${bookingId}`, {
+        method: 'POST',
       });
       return res.json();
     },
@@ -601,7 +637,7 @@ export const api = {
   },
 
   chatbot: {
-    async ask(message: string, userId?: string): Promise<{ reply: string; intent: string }> {
+    async ask(message: string, userId?: string): Promise<ChatbotApiResponse> {
       const res = await apiRequest('/chatbot', {
         method: 'POST',
         body: JSON.stringify({ message, userId }),
@@ -659,6 +695,15 @@ export const api = {
       const res = await apiRequest(
         `/itinerary/nearby/${encodeURIComponent(dhamName)}`,
       );
+      return res.json();
+    },
+    async regenerate(shuffleSeed?: number) {
+      const res = await apiRequest('/itinerary/regenerate', {
+        method: 'POST',
+        body: JSON.stringify(
+          shuffleSeed != null ? { shuffleSeed } : {},
+        ),
+      });
       return res.json();
     },
   },

@@ -1,118 +1,90 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, shadows, spacing, typography } from '../theme';
+import { NEO, brutalShadow } from '../theme/neoBrutal';
+import { TOKENS } from '../theme/tokens';
 
 export const LoadingScreen: React.FC = () => {
   return (
     <View style={styles.container}>
-      {/* Top dark teal banner */}
-      <View style={styles.topBand} />
-
-      <View style={styles.content}>
-        {/* Logo ring with saffron circle */}
-        <View style={styles.logoRing}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>ॐ</Text>
-          </View>
-        </View>
-
-        <Text style={styles.appName}>CHAR DHAM YATRA</Text>
-        <Text style={styles.tagline}>Your sacred journey companion ⛰️</Text>
-
-        <View style={styles.spinnerWrap}>
-          <ActivityIndicator size="large" color={colors.saffron} style={styles.spinner} />
-          <Text style={styles.loadingLabel}>Loading…</Text>
+      <View style={styles.topSection}>
+        <Text style={styles.appName}>Char Dham Yatra</Text>
+        <Text style={styles.tagline}>Your sacred journey,{'\n'}guided by AI</Text>
+        <View style={styles.mountainBox}>
+          <Text style={styles.mountain}>🏔️</Text>
         </View>
       </View>
 
-      {/* Bottom decorative strip */}
-      <View style={styles.bottomStrip}>
-        <Text style={styles.bottomText}>🔱  Yamunotri · Gangotri · Kedarnath · Badrinath  🔱</Text>
+      <View style={styles.bottomSection}>
+        <ActivityIndicator size="large" color={NEO.ink} />
+        <Text style={styles.loadingLabel}>Preparing your yatra…</Text>
+        <View style={styles.dots}>
+          <View style={[styles.dot, styles.dotActive]} />
+          <View style={[styles.dot]} />
+          <View style={[styles.dot]} />
+        </View>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.primaryDark,
-    justifyContent: 'center',
-    alignItems: 'center',
+  container: { flex: 1, backgroundColor: NEO.bg },
+  topSection: {
+    height: '58%',
+    backgroundColor: NEO.bgAlt,
+    borderBottomWidth: NEO.borderWidth,
+    borderBottomColor: NEO.ink,
+    paddingHorizontal: 28,
+    paddingTop: 56,
+    ...brutalShadow(0),
   },
-  topBand: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '55%',
-    backgroundColor: colors.primaryDark,
-  },
-  content: {
-    alignItems: 'center',
-    paddingHorizontal: spacing['3xl'],
-    zIndex: 1,
-  },
-  logoRing: {
+  mountainBox: {
     width: 120,
     height: 120,
-    borderRadius: radius.full,
-    borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 16,
+    backgroundColor: NEO.white,
+    borderWidth: NEO.borderWidth,
+    borderColor: NEO.ink,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing['2xl'],
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    ...shadows.xl,
+    alignSelf: 'center',
+    marginTop: TOKENS.spacing.xxl,
+    ...brutalShadow(5),
   },
-  logoCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: radius.full,
-    backgroundColor: colors.saffron,
+  mountain: { fontSize: 64 },
+  bottomSection: {
+    flex: 1,
+    paddingHorizontal: 28,
+    paddingTop: 32,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  logoText: {
-    fontSize: 46,
-    color: '#fff',
-    fontWeight: typography.extrabold,
-  },
-  appName: {
-    fontSize: typography.sm,
-    fontWeight: typography.extrabold,
-    color: '#FFFFFF',
-    letterSpacing: 3,
-    marginBottom: spacing.sm,
-  },
-  tagline: {
-    fontSize: typography.base,
-    color: 'rgba(255,255,255,0.75)',
-    marginBottom: spacing['3xl'],
-    textAlign: 'center',
-  },
-  spinnerWrap: {
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  spinner: {
-    marginTop: spacing.sm,
+    gap: 16,
   },
   loadingLabel: {
-    fontSize: typography.xs,
-    color: 'rgba(255,255,255,0.5)',
-    fontWeight: typography.medium,
-    letterSpacing: 1,
+    fontSize: TOKENS.font.sm,
+    fontWeight: '800',
+    color: NEO.ink,
   },
-  bottomStrip: {
-    position: 'absolute',
-    bottom: spacing['3xl'],
-    paddingHorizontal: spacing.xl,
+  dots: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+    borderWidth: 2,
+    borderColor: NEO.ink,
+    backgroundColor: NEO.white,
   },
-  bottomText: {
-    fontSize: typography.xs,
-    color: 'rgba(255,255,255,0.4)',
-    textAlign: 'center',
-    letterSpacing: 0.5,
+  dotActive: { backgroundColor: NEO.ink },
+  appName: {
+    color: NEO.ink,
+    fontSize: 28,
+    fontWeight: '900',
+  },
+  tagline: {
+    marginTop: TOKENS.spacing.sm,
+    fontSize: TOKENS.font.lg,
+    lineHeight: 24,
+    fontWeight: '700',
+    color: NEO.textSub,
   },
 });

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import * as FileSystem from 'expo-file-system/legacy';
+import { TOKENS } from '../../theme/tokens';
 import {
   cancelOfflineMapDownload,
   checkOfflineMapReady,
@@ -18,12 +19,12 @@ import {
 } from '../../services/mapDownloadService';
 
 const FALLBACK_INFO = {
-  fileName: 'tiles_extracted.zip',
+  fileName: 'uttarakhand_chardham.mbtiles',
   fileSizeMB: 0,
   fileSizeBytes: 0,
   region: 'Uttarakhand — all 4 Char Dham regions',
   zoomLevels: '8 to 16',
-  format: 'raster PNG tiles',
+  format: 'MBTiles (raster PNG)',
   lastUpdated: null,
 };
 
@@ -60,9 +61,9 @@ export const MapDownloadScreen = ({ navigation }) => {
       const ready = await checkOfflineMapReady();
       setDownloaded(ready.ready);
 
-      if (ready.ready && ready.tilesDir) {
-        const folder = await FileSystem.getInfoAsync(ready.tilesDir);
-        const usedMb = folder.size ? folder.size / 1024 / 1024 : 0;
+      if (ready.ready && ready.mbtilesPath) {
+        const file = await FileSystem.getInfoAsync(ready.mbtilesPath);
+        const usedMb = file.size ? file.size / 1024 / 1024 : 0;
         setStorageUsedMb(usedMb);
         setLastDownloadedAt(new Date().toISOString());
       }
@@ -98,9 +99,9 @@ export const MapDownloadScreen = ({ navigation }) => {
     setPhase('done');
     setStatusText('Map ready for offline use');
     setLastDownloadedAt(new Date().toISOString());
-    if (ready.ready && ready.tilesDir) {
-      const folder = await FileSystem.getInfoAsync(ready.tilesDir);
-      const usedMb = folder.size ? folder.size / 1024 / 1024 : 0;
+    if (ready.ready && ready.mbtilesPath) {
+      const file = await FileSystem.getInfoAsync(ready.mbtilesPath);
+      const usedMb = file.size ? file.size / 1024 / 1024 : 0;
       setStorageUsedMb(usedMb);
     }
   };
@@ -186,7 +187,11 @@ export const MapDownloadScreen = ({ navigation }) => {
                 {`${Math.round((progress.downloaded || 0) / 1024 / 1024)} MB / ${Math.round((progress.total || 0) / 1024 / 1024)} MB`}
               </Text>
               <Text style={styles.line}>
-                {phase === 'extracting' ? 'Extracting tiles...' : 'Downloading...'}
+                {phase === 'extracting'
+                  ? 'Preparing tiles for offline map…'
+                  : phase === 'finalizing'
+                    ? 'Saving map file...'
+                    : 'Downloading...'}
               </Text>
               <ActivityIndicator color="#0D9488" />
               <View style={styles.row}>
@@ -216,43 +221,43 @@ export const MapDownloadScreen = ({ navigation }) => {
 export default MapDownloadScreen;
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: '#F8FAFC', padding: 16, gap: 10 },
-  title: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
+  wrap: { flex: 1, backgroundColor: TOKENS.colors.bg, padding: 16, gap: 10 },
+  title: { fontSize: TOKENS.font.xl, fontWeight: '600', color: TOKENS.colors.text },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    backgroundColor: TOKENS.colors.card,
+    borderRadius: TOKENS.radius.lg,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.border,
     padding: 12,
     gap: 6,
   },
-  cardWarn: { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' },
-  cardDanger: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' },
-  cardOk: { backgroundColor: '#ECFDF5', borderColor: '#86EFAC' },
-  line: { fontSize: 12, color: '#334155' },
-  ok: { fontSize: 14, fontWeight: '800', color: '#166534' },
-  warn: { fontSize: 12, color: '#92400E' },
-  warnDanger: { fontSize: 12, color: '#B91C1C', fontWeight: '700' },
-  status: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  progressWrap: { height: 8, backgroundColor: '#E2E8F0', borderRadius: 999, overflow: 'hidden' },
-  progressFill: { height: 8, backgroundColor: '#0D9488' },
+  cardWarn: { backgroundColor: TOKENS.colors.amberLight, borderColor: TOKENS.colors.amber },
+  cardDanger: { backgroundColor: TOKENS.colors.dangerLight, borderColor: TOKENS.colors.danger },
+  cardOk: { backgroundColor: TOKENS.colors.tealLight, borderColor: TOKENS.colors.teal },
+  line: { fontSize: TOKENS.font.xs, color: TOKENS.colors.textSub },
+  ok: { fontSize: TOKENS.font.sm, fontWeight: '600', color: TOKENS.colors.forest },
+  warn: { fontSize: TOKENS.font.xs, color: TOKENS.colors.amber },
+  warnDanger: { fontSize: TOKENS.font.xs, color: TOKENS.colors.danger, fontWeight: '600' },
+  status: { fontSize: TOKENS.font.sm, fontWeight: '600', color: TOKENS.colors.text },
+  progressWrap: { height: 8, backgroundColor: TOKENS.colors.border, borderRadius: TOKENS.radius.full, overflow: 'hidden' },
+  progressFill: { height: 8, backgroundColor: TOKENS.colors.teal },
   row: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
   btn: {
-    backgroundColor: '#0D9488',
-    borderRadius: 10,
+    backgroundColor: TOKENS.colors.teal,
+    borderRadius: TOKENS.radius.full,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: 'center',
   },
-  btnDisabled: { backgroundColor: '#94A3B8' },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 12 },
+  btnDisabled: { backgroundColor: TOKENS.colors.textHint },
+  btnText: { color: TOKENS.colors.white, fontWeight: '600', fontSize: TOKENS.font.xs },
   btnGhost: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    borderWidth: 0.5,
+    borderColor: TOKENS.colors.borderMid,
+    borderRadius: TOKENS.radius.md,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
-  btnGhostText: { color: '#334155', fontWeight: '700', fontSize: 12 },
+  btnGhostText: { color: TOKENS.colors.textSub, fontWeight: '600', fontSize: TOKENS.font.xs },
 });
 

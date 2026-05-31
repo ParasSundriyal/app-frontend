@@ -1,58 +1,55 @@
 /**
- * Char Dham Yatra — Design System 2026
- * Premium mountain-spiritual aesthetic: teal + saffron + clean neutrals.
+ * Char Dham Yatra — Design System (neo-brutalism)
+ * Bold borders, hard shadows, bright blocks. Auth screens keep their own look.
  */
 
+export { NEO, brutalShadow, brutalCardBase } from './neoBrutal';
+
+import { NEO } from './neoBrutal';
+
 export const colors = {
-  // Primary (teal — spiritual, calm)
-  primary: '#0D9488',
-  primaryDark: '#0A7268',
-  primaryHover: '#0F766E',
-  primaryMuted: '#CCFBF1',
-  primarySubtle: '#F0FDFA',
+  primary: NEO.forest,
+  primaryDark: NEO.ink,
+  primaryHover: NEO.forest,
+  primaryMuted: NEO.mint,
+  primarySubtle: NEO.bg,
 
-  // Saffron / Marigold accent (warmth, spiritual energy)
-  saffron: '#F57C00',
-  saffronLight: '#FF9800',
-  saffronMuted: '#FFF3E0',
-  saffronSubtle: '#FFF8F0',
+  saffron: NEO.saffron,
+  saffronLight: NEO.bgAlt,
+  saffronMuted: NEO.bgAlt,
+  saffronSubtle: NEO.bg,
 
-  // Secondary / accent
-  secondary: '#475569',
-  secondaryMuted: '#E2E8F0',
+  secondary: NEO.textSub,
+  secondaryMuted: NEO.lavender,
 
-  // Neutrals (slate)
   neutral: {
-    50: '#F8FAFC',
-    100: '#F1F5F9',
-    200: '#E2E8F0',
-    300: '#CBD5E1',
-    400: '#94A3B8',
-    500: '#64748B',
-    600: '#475569',
-    700: '#334155',
-    800: '#1E293B',
-    900: '#0F172A',
+    50: NEO.bg,
+    100: NEO.bgAlt,
+    200: NEO.mint,
+    300: NEO.sky,
+    400: NEO.textHint,
+    500: NEO.textSub,
+    600: NEO.textSub,
+    700: NEO.text,
+    800: NEO.ink,
+    900: NEO.ink,
   },
 
-  // Semantic
-  success: '#059669',
-  successMuted: '#D1FAE5',
-  warning: '#D97706',
-  warningMuted: '#FEF3C7',
-  error: '#DC2626',
-  errorMuted: '#FEE2E2',
-  info: '#2563EB',
-  infoMuted: '#DBEAFE',
+  success: NEO.forest,
+  successMuted: NEO.mint,
+  warning: NEO.saffron,
+  warningMuted: NEO.bgAlt,
+  error: NEO.coral,
+  errorMuted: '#FFD4D4',
+  info: NEO.sky,
+  infoMuted: NEO.sky,
 
-  // Surface
-  background: '#F8FAFC',
-  surface: '#FFFFFF',
-  border: '#E2E8F0',
-  borderFocus: '#0D9488',
+  background: NEO.bg,
+  surface: NEO.white,
+  border: NEO.ink,
+  borderFocus: NEO.ink,
 
-  // Overlay
-  overlay: 'rgba(15, 23, 42, 0.5)',
+  overlay: 'rgba(10, 10, 10, 0.55)',
 } as const;
 
 // Gradient pairs (start, end) for hero sections
@@ -144,9 +141,15 @@ export const shadows = {
 // Reusable style building blocks
 export const card = {
   backgroundColor: colors.surface,
-  borderRadius: radius['2xl'],
+  borderRadius: radius.lg,
   padding: spacing['2xl'],
-  ...shadows.md,
+  borderWidth: 3,
+  borderColor: colors.border,
+  shadowColor: '#0A0A0A',
+  shadowOffset: { width: 4, height: 4 },
+  shadowOpacity: 1,
+  shadowRadius: 0,
+  elevation: 4,
 };
 
 export const input = {
